@@ -40,7 +40,6 @@ const PARTIES = [
     { name: "Makenna",    image: "/assets/player/Makenna.jpeg" },
     { name: "Temistocle", image: "/assets/player/Temistocle.jpeg" },
     { name: "Lael",       image: "/assets/player/lael.jpg" },
-    { name: "Palar",      image: "/assets/player/palar.webp" },
   ] },
   { key: "Unico", label: "Storia del Mondo", members: [] },
 ];

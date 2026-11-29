@@ -26,7 +26,7 @@ import ImageTonePicker from "../components/ImageTonePicker";
 
 const PARTY_ROSTER = {
   AMEA: ["Tanagar", "Garroth", "Caius Maxis-Richtofen"],
-  ENOX: ["Makenna", "Temistocle Sottocolle Milo", "Lael", "Palar"],
+  ENOX: ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
   LAC: ["Horn", "Thinkle Muschioverde", "Cleofe"],
   LEAF: ["Soran", "Zethir", "Dago", "Karlberht"],
 };

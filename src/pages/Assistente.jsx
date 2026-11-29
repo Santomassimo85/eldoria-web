@@ -22,7 +22,7 @@ import {
 // Roster party (allineato a Bacheca.jsx) per accettare missioni di gruppo.
 const PARTY_ROSTER = {
   "AMEA": ["Tanagar", "Garroth Tel´Arion", "Caius Maxis-Richtofen"],
-  "ENOX": ["Makenna", "Temistocle Sottocolle Milo", "Lael", "Palar"],
+  "ENOX": ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
   "LAC":  ["Horn", "Thinkle Muschioverde", "Cleofe"],
   "LEAF": ["Soran", "Zethir Nightwhisper", "Dago", "Karlberht"],
 };

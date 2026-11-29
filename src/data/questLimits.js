@@ -6,7 +6,7 @@ import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 
 export const PARTY_ROSTER = {
   "AMEA": ["Tanagar", "Garroth Tel´Arion", "Garroth", "Caius Maxis-Richtofen"],
-  "ENOX": ["Makenna", "Temistocle Sottocolle Milo", "Lael", "Palar"],
+  "ENOX": ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
   "LAC":  ["Horn", "Thinkle Muschioverde", "Cleofe"],
   "LEAF": ["Soran", "Zethir Nightwhisper", "Zethir", "Dago", "Karlberht"],
 };

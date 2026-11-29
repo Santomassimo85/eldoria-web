@@ -32,7 +32,7 @@ const COMASTER_EMAIL = "ripperti96@gmail.com";
 const PARTY_ROSTER = {
   AMEA: ["Tanagar", "Garroth Tel´Arion", "Caius Maxis-Richtofen"],
   LEAF: ["Soran", "Zethir Nightwhisper", "Dago", "Karlberht"],
-  ENOX: ["Makenna", "Temistocle Sottocolle Milo", "Lael", "Palar"],
+  ENOX: ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
   LAC:  ["Horn", "Thinkle Muschioverde", "Cleofe"],
 };
 

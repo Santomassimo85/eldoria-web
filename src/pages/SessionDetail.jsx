@@ -14,7 +14,9 @@ const isDmUser = isAdminEmail;
 // Testo dei riquadri di riepilogo: una regola globale dà ai <p> un grigio
 // scuro (illeggibile sul fondo scuro), quindi il colore va messo qui.
 const SUM_STYLE = `
-.sessdet-sum{color:var(--osso,#ece5d6);line-height:1.6;white-space:pre-line;margin:0}
+.sessdet-sum{color:var(--osso,#ece5d6);line-height:1.45;white-space:normal;margin:0;font-size:0.9rem;flex:1 1 320px}
+.sessdet-hooks{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:10px 16px;margin-bottom:14px;background:rgba(20,16,22,0.78);border:1px solid rgba(var(--oro-rgb),0.28);border-radius:8px}
+.sessdet-hooks-label{font-family:var(--font-title,inherit);font-size:0.82rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--oro,#c9a25a);white-space:nowrap}
 .sessdet-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .sessdet-toolbar .sumadm-btn.primary{flex:0 0 auto;color:#141016;font-weight:700}
 .sessdet-toolbar .sumadm-btn.ghost{background:rgba(255,255,255,0.06);color:var(--osso,#ece5d6);border:1px solid rgba(var(--oro-rgb),0.45)}
@@ -343,17 +345,10 @@ export default function SessionDetail() {
               </p>
             </div>
           ) : (
-            session.summary && (session.summary.panoramica || session.summary.bottino || session.summary.ganciAperti) && (
-              <div className="sumadm-workshop" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 16, marginBottom: 24 }}>
-                {session.summary.panoramica && (
-                  <div className="sumadm-card"><div className="sumadm-card-head"><h2>📋 Panoramica</h2></div><p className="sessdet-sum">{session.summary.panoramica}</p></div>
-                )}
-                {session.summary.bottino && (
-                  <div className="sumadm-card"><div className="sumadm-card-head"><h2>💰 Bottino</h2></div><p className="sessdet-sum">{session.summary.bottino}</p></div>
-                )}
-                {session.summary.ganciAperti && (
-                  <div className="sumadm-card"><div className="sumadm-card-head"><h2>🪝 Ganci aperti</h2></div><p className="sessdet-sum">{session.summary.ganciAperti}</p></div>
-                )}
+            session.summary?.ganciAperti && (
+              <div className="sessdet-hooks">
+                <span className="sessdet-hooks-label">🪝 Ganci aperti</span>
+                <p className="sessdet-sum">{session.summary.ganciAperti}</p>
               </div>
             )
           )}

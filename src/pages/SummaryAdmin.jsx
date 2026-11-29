@@ -31,7 +31,7 @@ const PARTIES = [
   { key: "AMEA",  label: "AMEA",  color: "#c0392b", roster: "Garroth, Tanagar, Caius" },
   { key: "LAC",   label: "LAC",   color: "#2980b9", roster: "Horn, Thoki, Cleofe", closed: true }, // gruppo chiuso: resta per l'archivio, non per i riassunti nuovi
   { key: "LEAF",  label: "LEAF",  color: "#27ae60", roster: "Soran, Zethir, Dago, Karlberht" },
-  { key: "ENOX",  label: "ENOX",  color: "#8e44ad", roster: "Makenna, Temistocle, Lael, Palar" },
+  { key: "ENOX",  label: "ENOX",  color: "#8e44ad", roster: "Makenna, Temistocle, Lael" },
   { key: "Unico", label: "Storia del Mondo", color: "var(--oro)", roster: "Cronache globali" },
 ];
 
