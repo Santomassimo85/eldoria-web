@@ -47,7 +47,10 @@ function toRoman(num) {
 // Regola comune a bozza e sessione: il DM non può decidere per i giocatori.
 const NO_PLAYER_ACTIONS = `- NON scrivere MAI cosa fanno, dicono, decidono o provano i personaggi dei giocatori ("Caius lancia…", "Tanagar decide…", "il party sceglie di…" come fatto compiuto). I giocatori sono liberi: descrivi SITUAZIONI, cosa fanno gli NPC e il mondo, cosa c'è in gioco, e le reazioni possibili nella forma "Se il gruppo… → …".`;
 
-function buildSystem({ party, world, closingChronicle, actsPlan }) {
+function buildSystem({ party, world, closingChronicle, actsPlan, focusScope }) {
+  const scopeRule = focusScope === "multi"
+    ? `- PORTATA DEGLI INDIZI (PIÙ SESSIONI): il DM ti ha dato spunti/indizi per un ARCO di più sessioni, NON per una sola. Questa sessione è una tappa (introduttiva o intermedia): avanza la trama in modo soddisfacente, pianta ganci e indizi per le sessioni successive e lascia aperti i fili che non vanno chiusi stasera.`
+    : `- PORTATA DEGLI INDIZI (UNA SESSIONE): il DM vuole giocare e risolvere questi indizi dentro QUESTA singola sessione. Dosali bene nei tempi previsti così il nodo principale arrivi a un climax o a una chiusura chiara a fine serata.`;
   return `Sei un assistente di Dungeon Master per il party ${party} della campagna "Crit Happens", ambientata in ${world}. Scrivi la PREP di UNA sessione di D&D 5e: una traccia BASE e veloce da consultare al tavolo, per capire cosa succede, cosa fare e come scandire i tempi. Niente letteratura: frasi brevi, concrete, utili.
 
 [CONTINUITÀ]
@@ -55,10 +58,12 @@ function buildSystem({ party, world, closingChronicle, actsPlan }) {
 - Le PREP precedenti dicono solo cosa era PREVISTO: se contraddicono i riassunti, vincono i riassunti.
 - Riusa luoghi e NPC esistenti con i loro nomi esatti; inventane solo se serve davvero. Intreccia i FILI indicati dal DM.
 - Scrivi i nomi di NPC, luoghi e PG ESATTAMENTE come nei dati: l'app li trasforma da sola in link colorati alle loro schede. Tu non scrivere link né <a>.
-- Se ricevi una BOZZA APPROVATA, è il piano vincolante: stessi atti, luoghi, scontri, NPC, colpo di scena, bottino e finale. Sviluppala, non cambiarla.
+- Se ricevi una BOZZA APPROVATA, è il piano vincolante: stessi atti, luoghi, scontri, NPC, colpo di scena, bottino, deviazioni e finale. Sviluppala, non cambiarla.
 
 [REGOLE]
+${scopeRule}
 ${NO_PLAYER_ACTIONS}
+- DEVIAZIONI E RICHIESTE DEI PLAYER: valuta il gruppo, gli NPC e la situazione e includi 3-5 spunti rapidi di richieste impreviste, deviazioni o approcci alternativi dei giocatori con un'idea sintetica di reazione/alternativa per ciascuno (1-2 righe: solo l'idea da sviluppare giocando al tavolo, mai troppo dettagliata).
 - DIALOGHI: pochi, solo degli NPC, una battuta breve ciascuno e solo quando serve a dare il tono o un'informazione chiave. Al massimo 6 battute in tutta la sessione. In corsivo con le virgolette basse: <i>«così»</i>.
 - TEMPI: ${actsPlan}. Ogni atto ha la sua fascia oraria (es. 0:00–0:45) e ogni scena i minuti indicativi. Nelle Note per il DM indica cosa tagliare se si è in ritardo e cosa aggiungere se si è in anticipo.
 - SCONTRI: stat block compatti su UNA riga per tipo di nemico (CA, PF, attacco +bonus e danni in dadi, eventuale tratto o TS con CD), più una riga di tattica.
@@ -78,6 +83,7 @@ Scrivi SOLO il contenuto del <body> (niente <html>, <head>, <style>, <script>, n
 </section>
 (un <section class="atto"> per ogni atto; ometti h3, npc e scontro che non servono)
 <section class="box"><h2>Bottino e indizi</h2><ul><li>…</li></ul></section>
+<section class="box"><h2>Possibili deviazioni e richieste dei player</h2><ul><li><b>Se i player…</b> → spunto rapido / alternativa (solo l'idea, 1-2 righe)</li></ul></section>
 <section class="box"><h2>Note per il DM</h2><ul><li>Se siete in ritardo: …</li><li>Se siete in anticipo: …</li><li>…</li></ul></section>
 <p class="chiusura"><i>«citazione di chiusura»</i> — ${closingChronicle}</p>
 <!--FINE-->
@@ -202,6 +208,7 @@ function formatDraft(d) {
     (d.fili || []).length ? `Fili ripresi:\n${d.fili.map((f) => `  - ${f.filo}: ${f.come}`).join("\n")}` : "",
     d.colpoDiScena ? `Colpo di scena: ${d.colpoDiScena}` : "",
     d.bottino ? `Bottino: ${d.bottino}` : "",
+    (d.deviazioni || []).length ? `Possibili deviazioni e richieste dei player:\n${d.deviazioni.map((x) => `  - ${x.richiesta} → ${x.alternativa}`).join("\n")}` : "",
     d.finale ? `Finale: ${d.finale}` : "",
   ].filter(Boolean).join("\n");
 }
@@ -219,6 +226,7 @@ Personaggi del gruppo: ${(b.groupCharacters || []).join(", ") || "—"}
 Personaggi coinvolti in questa sessione: ${(b.involvedCharacters || []).join(", ") || "tutti"}
 Titolo suggerito: ${b.suggestedTitle || "(scegli tu un titolo evocativo)"}
 Durata prevista: ${b.durata || "—"}
+Portata degli indizi: ${b.focusScope === "multi" ? "PIÙ SESSIONI (arco narrativo su più serate: questa sessione è una tappa, non chiudere tutto subito)" : "UNA SESSIONE (tutti gli indizi vanno giocati e portati a compimento in questa sessione)"}
 
 FOCUS DELLA SESSIONE (cosa deve succedere):
 ${b.focus || "(libero — proponi tu uno sviluppo coerente con la continuità)"}
@@ -270,23 +278,28 @@ ${context}
 Scrivi ora la Sessione ${roman} nel formato richiesto (---HTML--- poi ---SUMMARY---), breve e pratica.`;
 }
 
-function buildDraftSystem({ party, world, actsPlan }) {
+function buildDraftSystem({ party, world, actsPlan, focusScope }) {
+  const scopeRule = focusScope === "multi"
+    ? `- PORTATA DEGLI INDIZI (PIÙ SESSIONI): il DM ti ha dato spunti per un ARCO di più sessioni. Proponi solo la prima/prossima tappa giocabile stasera, lasciando aperti ganci per le sessioni successive (non bruciare tutto in una sera).`
+    : `- PORTATA DEGLI INDIZI (UNA SESSIONE): tutti gli indizi dati dal DM vanno giocati e portati a compimento in questa singola sessione.`;
   return `Sei un assistente esperto di Dungeon Master per il party ${party} della campagna "Crit Happens", ambientata in ${world}. Prima di scrivere la prep completa di una sessione di D&D 5e, proponi al DM una BOZZA: la scaletta di come intendi costruirla, così che possa approvarla, scartarla o chiederti modifiche.
 
 REGOLE
 - Leggi con attenzione i RIASSUNTI delle sessioni giocate: sono la verità. L'ULTIMO riassunto dice dove si trova il gruppo ora: la bozza riparte da lì, in modo esplicito.
 - Le PREP precedenti dicono cosa era previsto, non cosa è accaduto: se contraddicono i riassunti, vincono i riassunti.
 - Segui il FOCUS e le NOTE del DM: sono la richiesta. Intreccia i FILI indicati.
+${scopeRule}
 ${NO_PLAYER_ACTIONS}
 - Riusa luoghi e NPC esistenti con i loro nomi esatti; inventane solo se serve davvero.
 - Struttura: ${actsPlan}. Ogni atto ha un luogo, cosa succede in concreto, 2-4 scene chiave, l'eventuale scontro (nemici, quanti, difficoltà indicativa per il gruppo; vuoto se non c'è) e gli NPC presenti.
+- In "deviazioni" valuta possibili richieste dei player, scelte impreviste o deviazioni dal percorso e proponi 3-4 alternative rapide (solo l'idea in 1 riga per improvvisare giocando, nulla di troppo lungo).
 - Se il DM ti ha dato indicazioni su una bozza precedente, rispettale alla lettera e cambia ciò che chiede.
 - Concreto e breve: è una scaletta da leggere in un minuto, non la prep. ITALIANO.
 - In "dubbi" metti 0-3 domande per il DM solo se una scelta importante dipende da lui.
 
 Dentro i testi NON usare mai i doppi apici ": per citazioni e nomi usa le virgolette basse «».
 Rispondi chiamando lo strumento bozza_sessione, con i campi in questa forma:
-{"titolo":"","sottotitolo":"","ripartenza":"dove e come riparte il gruppo, dall'ultimo riassunto","logline":"la sessione in due frasi","atti":[{"titolo":"","luogo":"","sintesi":"","scene":["",""],"scontro":"","npc":[""]}],"fili":[{"filo":"","come":"come torna in questa sessione"}],"colpoDiScena":"","bottino":"","finale":"come si chiude / cliffhanger","dubbi":[""]}`;
+{"titolo":"","sottotitolo":"","ripartenza":"dove e come riparte il gruppo, dall'ultimo riassunto","logline":"la sessione in due frasi","atti":[{"titolo":"","luogo":"","sintesi":"","scene":["",""],"scontro":"","npc":[""]}],"fili":[{"filo":"","come":"come torna in questa sessione"}],"colpoDiScena":"","bottino":"","deviazioni":[{"richiesta":"se i player chiedono/deviano verso…","alternativa":"idea rapida per gestirlo"}],"finale":"come si chiude / cliffhanger","dubbi":[""]}`;
 }
 
 // La bozza arriva come input di uno "strumento": l'API garantisce un JSON
@@ -303,10 +316,12 @@ const DRAFT_TOOL = {
         titolo: S, luogo: S, sintesi: S, scene: { type: "array", items: S }, scontro: S, npc: { type: "array", items: S },
       }, required: ["titolo", "luogo", "sintesi", "scene"] } },
       fili: { type: "array", items: { type: "object", properties: { filo: S, come: S }, required: ["filo", "come"] } },
-      colpoDiScena: S, bottino: S, finale: S,
+      colpoDiScena: S, bottino: S,
+      deviazioni: { type: "array", items: { type: "object", properties: { richiesta: S, alternativa: S }, required: ["richiesta", "alternativa"] } },
+      finale: S,
       dubbi: { type: "array", items: S },
     },
-    required: ["titolo", "ripartenza", "logline", "atti", "finale"],
+    required: ["titolo", "ripartenza", "logline", "atti", "deviazioni", "finale"],
   },
 };
 
@@ -465,7 +480,7 @@ export default async function handler(req, res) {
     }
     if (isDraft) {
       const { full, streamErr, usage } = await callClaude({
-        system: buildDraftSystem({ party: b.party, world: b.world || "", actsPlan }),
+        system: buildDraftSystem({ party: b.party, world: b.world || "", actsPlan, focusScope: b.focusScope }),
         user: buildUserMessage(b, { draft: true }),
         maxTokens: 4000, // scaletta: ~3.000 token; il limite si paga solo se usato
         tool: DRAFT_TOOL,
@@ -480,7 +495,7 @@ export default async function handler(req, res) {
 
     const { full, streamErr, stopReason, usage } = await callClaude({
       system: buildSystem({
-        party: b.party, world: b.world || "", closingChronicle: b.closingChronicle || "Cronache", actsPlan,
+        party: b.party, world: b.world || "", closingChronicle: b.closingChronicle || "Cronache", actsPlan, focusScope: b.focusScope,
       }),
       user: buildUserMessage(b),
       maxTokens: 6000, // traccia base: ~1.000–1.500 parole

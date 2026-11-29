@@ -52,6 +52,7 @@ export default function GenerateSession() {
   const [sessionNumber, setSessionNumber] = useState("");
   const [suggestedTitle, setSuggestedTitle] = useState("");
   const [focus, setFocus] = useState("");
+  const [focusScope, setFocusScope] = useState("single"); // "single" | "multi"
   const [durata, setDurata] = useState("3h");
   const [note, setNote] = useState("");
   const [involved, setInvolved] = useState(() => charactersOf("AMEA"));
@@ -87,7 +88,7 @@ export default function GenerateSession() {
 
   // Cosa salvare in automatico: il form + bozza + sessione generata.
   const autosaveNow = (patch) => {
-    const data = { sessionNumber: Number(sessionNumber) || 0, durata, focus, note, suggestedTitle, involved, draft: null, generated: null, ...patch };
+    const data = { sessionNumber: Number(sessionNumber) || 0, durata, focus, focusScope, note, suggestedTitle, involved, draft: null, generated: null, ...patch };
     setAutosave(data);
     saveAutosave(party.id, data).catch((e) => console.warn("[autosave]", e));
   };
@@ -98,6 +99,7 @@ export default function GenerateSession() {
     if (a.sessionNumber) setSessionNumber(String(a.sessionNumber));
     if (a.durata) setDurata(a.durata);
     setFocus(a.focus || "");
+    if (a.focusScope === "single" || a.focusScope === "multi") setFocusScope(a.focusScope);
     setNote(a.note || "");
     setSuggestedTitle(a.suggestedTitle || "");
     if (Array.isArray(a.involved) && a.involved.length) setInvolved(a.involved);
@@ -229,6 +231,7 @@ export default function GenerateSession() {
       sessionNumber: Number(sessionNumber),
       suggestedTitle,
       focus,
+      focusScope,
       involvedCharacters: involved,
       durata,
       note,
@@ -509,10 +512,39 @@ export default function GenerateSession() {
             </div>
 
             <div className="sumadm-field">
+              <label>Portata degli indizi / focus</label>
+              <div className="gs-scope" role="group" aria-label="Portata degli indizi">
+                <button
+                  type="button"
+                  className={`gs-scope-btn${focusScope === "single" ? " on" : ""}`}
+                  aria-pressed={focusScope === "single"}
+                  onClick={() => setFocusScope("single")}
+                  style={focusScope === "single" ? { borderColor: party.color, "--scope-color": party.color } : undefined}
+                >
+                  <span className="gs-scope-title">🎯 Una sessione</span>
+                  <span className="gs-scope-sub">Tutto si gioca e si chiude in questa sessione</span>
+                </button>
+                <button
+                  type="button"
+                  className={`gs-scope-btn${focusScope === "multi" ? " on" : ""}`}
+                  aria-pressed={focusScope === "multi"}
+                  onClick={() => setFocusScope("multi")}
+                  style={focusScope === "multi" ? { borderColor: party.color, "--scope-color": party.color } : undefined}
+                >
+                  <span className="gs-scope-title">🗺️ Più sessioni (arco)</span>
+                  <span className="gs-scope-sub">Spunti da sviluppare su più sessioni; questa è una tappa</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="sumadm-field">
               <label>Focus della sessione — cosa deve succedere</label>
               <textarea className="admin-field-textarea" rows="6" value={focus}
                 onChange={(e) => setFocus(e.target.value)}
-                placeholder="Es. Il party raggiunge Tirrendale e cerca il sigillo nella vecchia torre del fiume…" required />
+                placeholder={focusScope === "multi"
+                  ? "Es. Gli indizi sull'Ordine della Cenere che si svilupperanno nelle prossime 2-3 sessioni…"
+                  : "Es. Il party raggiunge Tirrendale e cerca il sigillo nella vecchia torre del fiume…"}
+                required />
             </div>
 
             <div className="sumadm-field">
@@ -647,6 +679,7 @@ export default function GenerateSession() {
 function DraftCard({ draft, party, busy, draftBusy, redoOpen, setRedoOpen, tips, setTips, onAccept, onRedo, onClose }) {
   const atti = Array.isArray(draft.atti) ? draft.atti : [];
   const fili = (Array.isArray(draft.fili) ? draft.fili : []).filter((f) => f && (f.filo || f.come));
+  const deviazioni = (Array.isArray(draft.deviazioni) ? draft.deviazioni : []).filter((d) => d && (d.richiesta || d.alternativa));
   const dubbi = (Array.isArray(draft.dubbi) ? draft.dubbi : []).filter(Boolean);
   const locked = busy || draftBusy;
   return (
@@ -688,6 +721,16 @@ function DraftCard({ draft, party, busy, draftBusy, redoOpen, setRedoOpen, tips,
       {draft.colpoDiScena && <p className="gs-draft-row"><b>⚡ Colpo di scena</b> {draft.colpoDiScena}</p>}
       {draft.bottino && <p className="gs-draft-row"><b>💰 Bottino</b> {draft.bottino}</p>}
       {draft.finale && <p className="gs-draft-row"><b>🎬 Finale</b> {draft.finale}</p>}
+      {deviazioni.length > 0 && (
+        <div className="gs-draft-block gs-draft-deviations">
+          <b>🔀 Possibili deviazioni e richieste dei player</b>
+          <ul>
+            {deviazioni.map((d, i) => (
+              <li key={i}><b>{d.richiesta}</b>{d.alternativa ? ` → ${d.alternativa}` : ""}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {dubbi.length > 0 && (
         <div className="gs-draft-block gs-draft-questions">
           <b>❓ Domande per te</b>
