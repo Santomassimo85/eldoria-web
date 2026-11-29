@@ -387,6 +387,7 @@ async function callClaude({ system, user, maxTokens, tool = null }) {
   const decoder = new TextDecoder();
   let buf = "";
   let full = "";
+  let toolJson = "";
   let streamErr = "";
   let stopReason = "";
   const usage = { input: 0, output: 0 };
@@ -404,7 +405,7 @@ async function callClaude({ system, user, maxTokens, tool = null }) {
       try {
         const ev = JSON.parse(data);
         if (ev.type === "content_block_delta" && ev.delta?.text) full += ev.delta.text;
-        else if (ev.type === "content_block_delta" && ev.delta?.partial_json) full += ev.delta.partial_json; // tool: JSON garantito
+        else if (ev.type === "content_block_delta" && ev.delta?.partial_json) toolJson += ev.delta.partial_json; // tool: JSON garantito
         else if (ev.type === "message_start") usage.input = ev.message?.usage?.input_tokens || 0;
         else if (ev.type === "message_delta") {
           if (ev.delta?.stop_reason) stopReason = ev.delta.stop_reason;
@@ -414,7 +415,7 @@ async function callClaude({ system, user, maxTokens, tool = null }) {
       } catch { /* riga SSE non-JSON: ignora */ }
     }
   }
-  return { full, streamErr, stopReason, usage };
+  return { full: tool ? (toolJson || full) : full, streamErr, stopReason, usage };
 }
 
 function stripShellForEdit(html) {
@@ -479,13 +480,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ text, title, usage, ...(warning ? { warning } : {}) });
     }
     if (isDraft) {
-      const { full, streamErr, usage } = await callClaude({
+      const { full, streamErr, stopReason, usage } = await callClaude({
         system: buildDraftSystem({ party: b.party, world: b.world || "", actsPlan, focusScope: b.focusScope }),
         user: buildUserMessage(b, { draft: true }),
-        maxTokens: 4000, // scaletta: ~3.000 token; il limite si paga solo se usato
+        maxTokens: 8000,
         tool: DRAFT_TOOL,
       });
       if (!full) return res.status(502).json({ error: streamErr || "Nessuna bozza generata." });
+      if (stopReason === "max_tokens") {
+        return res.status(502).json({ error: "Bozza troncata (limite token raggiunto). Riprova o riduci le note." });
+      }
       try {
         return res.status(200).json({ draft: parseDraft(full), usage });
       } catch (e) {
