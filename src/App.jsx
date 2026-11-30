@@ -40,6 +40,7 @@ import VideoAdmin from "./pages/VideoAdmin";
 import Cinema from "./pages/Cinema";
 import GeoAdmin from "./pages/GeoAdmin";
 import WorldMap from "./pages/WorldMap";
+import Universo from "./pages/Universo";
 import AdminSessions from "./pages/AdminSessions";
 import WorldBoss from "./pages/WorldBoss";
 import WorldBossAdmin from "./pages/WorldBossAdmin";
@@ -97,7 +98,7 @@ const SOFFI = [
   { key: "veleno", label: "Veleno", title: "Drago verde: spore",           d: "M13 2c-6 0-10 3-10 9 0 1 .2 2 .6 3 .9-3 3-6 6.4-8-2.5 2.5-4 5-4.6 8 1 .3 2 .5 3 .5 5 0 6-5 4.6-12.5z" },
   { key: "bianco", label: "Bianco", title: "Drago bianco: la tana alla luce", d: "M8 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.3 3.3l1-1 1.8 1.8-1 1zM10.9 11.9l1-1 1.8 1.8-1 1zM2.3 12.7l1.8-1.8 1 1-1.8 1.8zM10.9 4.1l1.8-1.8 1 1-1.8 1.8z" },
 ];
-const APP_VERSION = "2.2.1"; // <--- CAMBIA QUESTO NUMERO PER FORZARE IL REFRESH GLOBALE
+const APP_VERSION = "2.2.2"; // <--- CAMBIA QUESTO NUMERO PER FORZARE IL REFRESH GLOBALE
 
 // --- Dropdown menu component ---
 function NavDropdown({ label, children, closeAll, id, openId, setOpenId }) {
@@ -301,6 +302,7 @@ const MasterPricingLink = ({ closeMenu }) => {
 const NESSO_GROUPS = {
   mondo: { rune: "ᛗ", label: "Mondo", links: [
     { to: "/world-map", label: "L'Atlante" },
+    { to: "/universo", label: "Universo 3D" },
     { to: "/npc", label: "NPC" },
   ]},
   biblioteca: { rune: "ᛒ", label: "Biblioteca", links: [
@@ -326,7 +328,7 @@ const NESSO_GROUPS = {
 };
 const NESSO_GROUP_OF = (p) =>
   p === "/" ? "home"
-  : ["/world-map", "/Geo", "/npc"].includes(p) ? "mondo"
+  : ["/world-map", "/universo", "/Geo", "/npc"].includes(p) ? "mondo"
   : ["/scriba", "/riassunti", "/diario", "/almanacco", "/riassunto", "/giornale"].some((x) => p.startsWith(x)) ? "biblioteca"
   : ["/party", "/scheda-pg", "/my-pg"].some((x) => p.startsWith(x)) ? "eroi"
   : ["/officina", "/crafting", "/mercato", "/ratti-lore", "/bacheca", "/ruota", "/quest"].some((x) => p.startsWith(x)) ? "gilda"
@@ -610,6 +612,7 @@ export default function App() {
           <button type="button" className="nav-close" onClick={closeMenu} aria-label="Chiudi menu">×</button>
           <NavLink to="/" end onClick={closeMenu}>Home</NavLink>
           <NavLink to="/assistente" onClick={closeMenu} className="nav-agent">Agent</NavLink>
+          <NavLink to="/universo" onClick={closeMenu}>Universo</NavLink>
           <NavLink to="/updates" onClick={closeMenu}>UPDATE</NavLink>
 
           {/* Stessi gruppi del d20 (NESSO_GROUPS): una voce per pagina. */}
@@ -641,6 +644,7 @@ export default function App() {
           <Route path="/agenti" element={<Concilio />} />
           <Route path="/npc" element={<NPC />} />
           <Route path="/world-map" element={<PageTabs group="atlante"><WorldMap /></PageTabs>} />
+          <Route path="/universo" element={<PageTabs group="atlante"><Universo /></PageTabs>} />
           <Route path="/Geo" element={<PageTabs group="atlante"><Geo /></PageTabs>} />
           <Route path="/riassunti" element={<PageTabs group="cronache"><Riassunti /></PageTabs>} />
           <Route path="/diario" element={<PageTabs group="cronache"><Diario /></PageTabs>} />

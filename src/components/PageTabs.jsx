@@ -12,6 +12,7 @@ export const PAGE_GROUPS = {
   atlante: { label: "L'Atlante", tabs: [
     { to: "/world-map", label: "Mappa" },
     { to: "/Geo", label: "Luoghi" },
+    { to: "/universo", label: "Universo 3D" },
   ]},
   cronache: { label: "Le Cronache", tabs: [
     { to: "/riassunti", label: "Riassunti" },

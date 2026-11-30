@@ -24,6 +24,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { exportObsidianBrain } from "./obsidian-brain-export.mjs";
 import { initializeApp } from "firebase/app";
 import {
   getFirestore,
@@ -800,6 +801,10 @@ async function main() {
   console.log(`    Personaggi: ${pgCreated}`);
   console.log(`    File scritti in _Auto/: ${written}`);
   if (DRY) console.log("    (DRY RUN: nessun file scritto davvero)");
+  else {
+    try { await exportObsidianBrain({ vaultPath: VAULT, uploadFirestore: true }); }
+    catch (e) { console.warn("⚠  Export universo saltato:", e.message); }
+  }
   process.exit(0);
 }
 

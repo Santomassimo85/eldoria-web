@@ -19,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
+import { findVault, exportObsidianBrain } from "./obsidian-brain-export.mjs";
 import { initializeApp } from "firebase/app";
 import { getFirestore, collection, onSnapshot } from "firebase/firestore";
 
@@ -104,6 +105,29 @@ function main() {
       () => schedule(name),
       (err) => log(`⚠ listener ${name}: ${err.message}`)
     );
+  }
+
+  // Ascolta anche le modifiche locali alle note Obsidian → aggiorna Universo su Firestore
+  const vault = findVault();
+  let brainTimer = null;
+  if (fs.existsSync(vault)) {
+    try {
+      fs.watch(vault, { recursive: true }, (_ev, filename) => {
+        if (!filename) return;
+        const norm = String(filename).replace(/\\/g, "/");
+        if (!norm.toLowerCase().endsWith(".md")) return;
+        if (norm.startsWith(".obsidian/") || norm.startsWith(".trash/") || norm.startsWith("_Auto/")) return;
+        clearTimeout(brainTimer);
+        brainTimer = setTimeout(async () => {
+          log(`🌌  Nota Obsidian modificata (${norm}): aggiorno Universo…`);
+          try { await exportObsidianBrain({ vaultPath: vault, uploadFirestore: true }); }
+          catch (e) { log(`⚠  Errore export universo: ${e.message}`); }
+        }, 6000);
+      });
+      log(`🌌  In ascolto anche sulle note Obsidian in: ${vault}`);
+    } catch (e) {
+      log(`⚠  Watcher Obsidian non avviato: ${e.message}`);
+    }
   }
   // mantiene vivo il processo
   process.stdin.resume();

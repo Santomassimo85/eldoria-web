@@ -638,5 +638,6 @@ service cloud.firestore {
     match /messages/{msgId}       { allow create: if isLoggedIn(); allow read, write: if isMaster(); }
     match /party_tracks/{partyId} { allow read, write: if isLoggedIn(); }
     match /rolls/{rollId}         { allow read, create: if isLoggedIn(); }
+    match /obsidian_universe/{docId} { allow read: if true; allow write: if isMaster(); }
   }
 }
