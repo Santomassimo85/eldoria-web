@@ -9,6 +9,8 @@
 export const MASTER_EMAIL = "santomassimo85@gmail.com";
 export const CO_MASTER_EMAILS = ["ripperti96@gmail.com"];
 export const ADMIN_EMAILS = [MASTER_EMAIL, ...CO_MASTER_EMAILS];
+export const LAEL_EMAIL = "russo.marialessandra@gmail.com";
+export const LAEL_UID = "V2vkQqUoFqSmQ374nZTQnaiAwPB3";
 
 const norm = (e) => String(e || "").trim().toLowerCase();
 
@@ -17,3 +19,6 @@ export const isMainMaster = (email) => norm(email) === MASTER_EMAIL;
 // Master o co-master (tutto il resto dell'app).
 export const isAdminEmail = (email) => ADMIN_EMAILS.includes(norm(email));
 export const isCoMaster = (email) => CO_MASTER_EMAILS.includes(norm(email));
+// Accesso consentito in modalità manutenzione: i due Master + Lael.
+export const isMaintenanceAllowed = (user) =>
+  Boolean(user && (isAdminEmail(user.email) || norm(user.email) === LAEL_EMAIL || user.uid === LAEL_UID));

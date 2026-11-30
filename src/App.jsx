@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { isMainMaster } from "./utils/roles";
+import { isMainMaster, isAdminEmail, isMaintenanceAllowed } from "./utils/roles";
 import { PETS_PUBLIC } from "./data/petReads";
 import { Routes, Route, NavLink, Navigate, useLocation, useNavigate } from "react-router-dom";
 import "./style.css";
@@ -83,7 +83,6 @@ import FirestoreErrorGuard from "./components/FirestoreErrorGuard";
 import CovoOverlay from "./components/CovoOverlay";
 import PlayerSpritesAdmin from "./pages/PlayerSpritesAdmin";
 import DiceRollHost from "./components/DiceRoll";
-import { isAdminEmail } from "./utils/roles";
 import PageTabs from "./components/PageTabs";
 
 // CONFIG
@@ -98,7 +97,7 @@ const SOFFI = [
   { key: "veleno", label: "Veleno", title: "Drago verde: spore",           d: "M13 2c-6 0-10 3-10 9 0 1 .2 2 .6 3 .9-3 3-6 6.4-8-2.5 2.5-4 5-4.6 8 1 .3 2 .5 3 .5 5 0 6-5 4.6-12.5z" },
   { key: "bianco", label: "Bianco", title: "Drago bianco: la tana alla luce", d: "M8 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.3 3.3l1-1 1.8 1.8-1 1zM10.9 11.9l1-1 1.8 1.8-1 1zM2.3 12.7l1.8-1.8 1 1-1.8 1.8zM10.9 4.1l1.8-1.8 1 1-1.8 1.8z" },
 ];
-const APP_VERSION = "2.2.2"; // <--- CAMBIA QUESTO NUMERO PER FORZARE IL REFRESH GLOBALE
+const APP_VERSION = "2.2.3"; // <--- CAMBIA QUESTO NUMERO PER FORZARE IL REFRESH GLOBALE
 
 // --- Dropdown menu component ---
 function NavDropdown({ label, children, closeAll, id, openId, setOpenId }) {
@@ -321,10 +320,6 @@ const NESSO_GROUPS = {
     { to: "/bacheca", label: "Bacheca" },
     { to: "/ruota", label: "Ruota di Exanthia" },
   ]},
-  battaglia: { rune: "ᚦ", label: "Battaglia", links: [
-    { to: "/sala-della-gloria", label: "Sala della Gloria" },
-    { to: "/world-boss-fight", label: "World Boss" },
-  ]},
 };
 const NESSO_GROUP_OF = (p) =>
   p === "/" ? "home"
@@ -385,7 +380,6 @@ function NessoNav({ openMenu }) {
     { key: "biblioteca", g: "ᛒ", label: "Libri", onClick: () => openGroup("biblioteca") },
     { key: "eroi", g: "ᛖ", label: "Eroi", onClick: () => openGroup("eroi") },
     { key: "gilda", g: "ᚷ", label: "Gilda", onClick: () => openGroup("gilda") },
-    { key: "battaglia", g: "ᚦ", label: "Battaglia", onClick: () => openGroup("battaglia") },
     { key: "altro", g: "☰", label: "Altro", onClick: openDrawer },
   ];
 
@@ -401,8 +395,6 @@ function NessoNav({ openMenu }) {
                 {l.label}
               </NavLink>
             ))}
-            {sheet === "battaglia" && <TcgNavLink />}
-            {sheet === "battaglia" && <PetNavLink className="mnav-sheet-link" onClick={() => setSheet(null)} />}
             {sheet === "gilda" && <MasterPricingLink closeMenu={() => setSheet(null)} />}
           </div>
         </div>
@@ -453,6 +445,15 @@ function NessoNav({ openMenu }) {
 }
 
 export default function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
+  );
+}
+
+function AppShell() {
+  const { currentUser, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [forceShowNav, setForceShowNav] = useState(false);
   const [openDd, setOpenDd] = useState(null); // dropdown nav aperto (fisarmonica: uno solo)
@@ -555,8 +556,73 @@ export default function App() {
     }
   }, []);
 
+  if (!isMaintenanceAllowed(currentUser)) {
+    return (
+      <div
+        style={{
+          minHeight: "100dvh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "24px",
+          textAlign: "center",
+          background: "radial-gradient(ellipse at top, #1b1526 0%, #0b0a0d 72%)",
+          color: "#f3ead8",
+        }}
+      >
+        <img
+          src="/logo.png"
+          alt="Crit Happens"
+          style={{ width: 96, height: 96, objectFit: "contain", marginBottom: 18, opacity: 0.92 }}
+        />
+        <div
+          style={{
+            maxWidth: 460,
+            padding: "26px 24px",
+            borderRadius: 18,
+            background: "rgba(22, 18, 30, 0.88)",
+            border: "1px solid rgba(250, 204, 21, 0.35)",
+            boxShadow: "0 20px 50px rgba(0, 0, 0, 0.65)",
+          }}
+        >
+          <h1 style={{ fontSize: 22, margin: "0 0 10px", color: "#fde68a", fontFamily: "Cinzel, serif" }}>
+            ⚠️ Problemi tecnici in corso
+          </h1>
+          <p style={{ margin: "0 0 18px", fontSize: 14.5, lineHeight: 1.55, color: "#cbd5e1" }}>
+            L'app di Eldoria è momentaneamente chiusa per manutenzione e risoluzione di alcuni problemi tecnici.
+            Torneremo online il prima possibile!
+          </p>
+
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+            <LoginDropdown closeMenu={() => {}} soffi={SOFFI} soffio={soffio} onSoffio={cambiaSoffio} />
+            {currentUser && (
+              <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                Connesso come <strong>{currentUser.email || currentUser.uid}</strong> — accesso riservato durante la manutenzione.{" "}
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#fde68a",
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                    fontSize: 12,
+                  }}
+                >
+                  Esci
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <AuthProvider>
+    <>
       <NotificationOptIn />
       <CharacterPickerModal />
       <LoginRewardPopup />
@@ -620,9 +686,6 @@ export default function App() {
             <NavDropdown key={key} label={<><span className="nav-rune" data-g={key} aria-hidden="true">{grp.rune}</span> {grp.label}</>} closeAll={closeMenu} id={key} openId={openDd} setOpenId={setOpenDd}>
               {grp.links.map((l) => <NavLink key={l.to} to={l.to}>{l.label}</NavLink>)}
               {key === "gilda" && <MasterPricingLink closeMenu={closeMenu} />}
-              {/* {key === "eroi" && <NavLink to="/pet">Pet Hub</NavLink>} */}
-              {key === "battaglia" && <TcgNavLink />}
-              {key === "battaglia" && <PetNavLink />}
             </NavDropdown>
           ))}
 
@@ -732,6 +795,6 @@ export default function App() {
         </p>
         <p className="footer-credits">Icone di <a href="https://game-icons.net/" target="_blank" rel="noreferrer">game-icons.net</a> · CC BY 3.0</p>
       </footer>}
-    </AuthProvider>
+    </>
   );
 }
