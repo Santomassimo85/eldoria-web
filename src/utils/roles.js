@@ -15,7 +15,7 @@ export const SORAN_EMAIL = "emanuel.maggiore91@gmail.com";
 export const SORAN_UIDS = ["ipAONmlrnmgb2p9ncTbOLlY75cT2", "ipAONmlrnmgb2p9ncTbOLlY75cT2__zareth"];
 
 // Cambia a `false` per riaprire subito l'app a tutti gli utenti.
-export const MAINTENANCE_MODE = true;
+export const MAINTENANCE_MODE = false;
 
 const norm = (e) => String(e || "").trim().toLowerCase();
 

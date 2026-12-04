@@ -97,7 +97,7 @@ const SOFFI = [
   { key: "veleno", label: "Veleno", title: "Drago verde: spore",           d: "M13 2c-6 0-10 3-10 9 0 1 .2 2 .6 3 .9-3 3-6 6.4-8-2.5 2.5-4 5-4.6 8 1 .3 2 .5 3 .5 5 0 6-5 4.6-12.5z" },
   { key: "bianco", label: "Bianco", title: "Drago bianco: la tana alla luce", d: "M8 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM7.3 0h1.4v2.6H7.3zM7.3 13.4h1.4V16H7.3zM0 7.3h2.6v1.4H0zM13.4 7.3H16v1.4h-2.6zM2.3 3.3l1-1 1.8 1.8-1 1zM10.9 11.9l1-1 1.8 1.8-1 1zM2.3 12.7l1.8-1.8 1 1-1.8 1.8zM10.9 4.1l1.8-1.8 1 1-1.8 1.8z" },
 ];
-const APP_VERSION = "2.2.4"; // <--- CAMBIA QUESTO NUMERO PER FORZARE IL REFRESH GLOBALE
+const APP_VERSION = "2.2.5"; // <--- CAMBIA QUESTO NUMERO PER FORZARE IL REFRESH GLOBALE
 
 // --- Dropdown menu component ---
 function NavDropdown({ label, children, closeAll, id, openId, setOpenId }) {
@@ -320,6 +320,10 @@ const NESSO_GROUPS = {
     { to: "/bacheca", label: "Bacheca" },
     { to: "/ruota", label: "Ruota di Exanthia" },
   ]},
+  battaglia: { rune: "ᚦ", label: "Battaglia", links: [
+    { to: "/sala-della-gloria", label: "Sala della Gloria" },
+    { to: "/world-boss-fight", label: "World Boss" },
+  ]},
 };
 const NESSO_GROUP_OF = (p) =>
   p === "/" ? "home"
@@ -380,6 +384,7 @@ function NessoNav({ openMenu }) {
     { key: "biblioteca", g: "ᛒ", label: "Libri", onClick: () => openGroup("biblioteca") },
     { key: "eroi", g: "ᛖ", label: "Eroi", onClick: () => openGroup("eroi") },
     { key: "gilda", g: "ᚷ", label: "Gilda", onClick: () => openGroup("gilda") },
+    { key: "battaglia", g: "ᚦ", label: "Battaglia", onClick: () => openGroup("battaglia") },
     { key: "altro", g: "☰", label: "Altro", onClick: openDrawer },
   ];
 
@@ -395,6 +400,8 @@ function NessoNav({ openMenu }) {
                 {l.label}
               </NavLink>
             ))}
+            {sheet === "battaglia" && <TcgNavLink />}
+            {sheet === "battaglia" && <PetNavLink className="mnav-sheet-link" onClick={() => setSheet(null)} />}
             {sheet === "gilda" && <MasterPricingLink closeMenu={() => setSheet(null)} />}
           </div>
         </div>
@@ -686,6 +693,8 @@ function AppShell() {
             <NavDropdown key={key} label={<><span className="nav-rune" data-g={key} aria-hidden="true">{grp.rune}</span> {grp.label}</>} closeAll={closeMenu} id={key} openId={openDd} setOpenId={setOpenDd}>
               {grp.links.map((l) => <NavLink key={l.to} to={l.to}>{l.label}</NavLink>)}
               {key === "gilda" && <MasterPricingLink closeMenu={closeMenu} />}
+              {key === "battaglia" && <TcgNavLink />}
+              {key === "battaglia" && <PetNavLink />}
             </NavDropdown>
           ))}
 
