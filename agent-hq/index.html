@@ -1843,7 +1843,7 @@ function renderWorld() {
     ${num("ai_calls_per_day", "Idea calls per day (local model)", 1)}${num("max_items_per_season", "Max builds per season", 1)}
     ${num("max_island_level", "Max island level", 1)}${num("max_desk_decos", "Max extras per desk", 1)}
     <div class="lg" style="margin-top:6px">Ideas come from the local Ollama model (free) up to the daily cap, then random. Claude, Codex and Agy are never used to build.</div>
-    <div class="wbtns"><button id="wbuild">Build something now</button><button id="wreset" class="danger">Reset world</button></div>
+    <div class="wbtns"><button id="wbuild">Build something now</button><button id="wreset" class="danger">Reset world</button></div>${W.has_backup ? `<div class="wbtns"><button id="wundo">Undo last reset (restore everything)</button></div>` : ""}
     <h4>Recent builds</h4>${rows}`;
   worldPanel.querySelectorAll("input").forEach(el => el.onchange = async () => {
     const k = el.dataset.k, v = el.type === "checkbox" ? el.checked : parseFloat(el.value) * (+el.dataset.scale || 1);
@@ -1851,7 +1851,8 @@ function renderWorld() {
     const r = await wPost("api/world/settings", { [k]: v }); WORLD = r; renderWorld();
   });
   document.getElementById("wbuild").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "Building…"; try { await wPost("api/world/build", { season: SEASON }); } catch (x) {} renderWorld(); };
-  document.getElementById("wreset").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again to erase everything"; return; } WORLD = await wPost("api/world/reset"); onWorld({ world: WORLD, reset: true }); };
+  const wu = document.getElementById("wundo"); if (wu) wu.onclick = async () => { WORLD = await wPost("api/world/undo-reset"); onWorld({ world: WORLD, reset: true }); };
+  document.getElementById("wreset").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again to erase everything"; return; } WORLD = await wPost("api/world/reset"); onWorld({ world: WORLD, reset: true }); renderWorld(); };
 }
 document.getElementById("worldbtn").onclick = async () => {
   const open = worldPanel.style.display !== "block";

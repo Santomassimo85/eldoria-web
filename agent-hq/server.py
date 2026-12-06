@@ -1522,6 +1522,7 @@ async def api_chatter():
 # finito il tetto (o senza ollama) si sceglie a caso, a costo zero. Claude/Codex/Agy non vengono MAI usati per costruire.
 WORLD_FILE = HERE / ".hq_world.json"
 WORLD_SET_FILE = HERE / ".hq_world_settings.json"
+WORLD_BAK = HERE / ".hq_world_backup.json"
 WORLD_DEFAULTS = {
     "enabled": True,              # gli agenti costruiscono da soli
     "interval_min_s": 420,        # fra una costruzione e la successiva: a caso tra min e max (7-20 min)
@@ -1611,7 +1612,7 @@ def world_view() -> dict:
     season = season_name()
     return {"island": w["island"], "items": w["items"], "desk": w["desk"], "log": w["log"][-30:], "settings": s, "season": season,
             "catalog": BUILD_CATALOG, "next_at": w["next_at"], "ai": w["ai"],
-            "caps": {"items": s["max_items_per_season"], "level": s["max_island_level"], "desk": s["max_desk_decos"]}}
+            "caps": {"items": s["max_items_per_season"], "level": s["max_island_level"], "desk": s["max_desk_decos"]}, "has_backup": WORLD_BAK.exists()}
 
 
 def _today() -> str:
@@ -1806,10 +1807,23 @@ async def api_world_build(body: dict = None):
     return {"ok": bool(ev), "event": ev, "world": world_view()}
 
 
+@app.post("/api/world/undo-reset")
+async def api_world_undo_reset():
+    if not WORLD_BAK.exists():
+        return world_view()
+    w = json.loads(WORLD_BAK.read_text(encoding="utf-8")); world_save(w); WORLD_BAK.unlink()
+    clog("world", "luca", "undid the world reset: everything was restored")
+    v = world_view(); await broadcast({"type": "world", "world": v, "reset": True}); return v
+
+
 @app.post("/api/world/reset")
 async def api_world_reset():
+    try:
+        WORLD_BAK.write_text(WORLD_FILE.read_text(encoding="utf-8"), encoding="utf-8")      # copia di sicurezza: si puo' annullare
+    except Exception:
+        pass
     w = world_fresh(); world_save(w)
-    clog("world", "luca", "reset the whole world (island, objects and desk extras erased)")
+    clog("world", "luca", "reset the whole world (island, objects and desk extras erased)", "can be undone from the World panel")
     v = world_view(); await broadcast({"type": "world", "world": v, "reset": True}); return v
 
 
