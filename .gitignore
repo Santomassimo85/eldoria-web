@@ -66,3 +66,4 @@ agent-hq/__pycache__/
 agent-hq/.hq_world.json
 agent-hq/.hq_world_settings.json
 agent-hq/.hq_chatter.json
+agent-hq/.hq_changelog.json

@@ -431,6 +431,7 @@ async def api_memory_get():
 @app.post("/api/memory")
 async def api_memory_add(body: dict):
     mem_add(str(body.get("text", "")), str(body.get("agent", "all")))
+    clog("memory", "luca", "added a memory: " + str(body.get("text", ""))[:120], "for " + str(body.get("agent", "all")))
     d = mem_load(); await broadcast({"type": "memory", "memory": d}); return d
 
 
@@ -1411,6 +1412,7 @@ async def handle_task(prompt: str, mode: str):
         if ok and not text.startswith("Hi"):
             asyncio.create_task(banter_event("done", who))
         await broadcast({"type": "done", "agent": who, "ok": ok, "task": prompt[:80], "summary": text if ok else ""})
+        clog("task", who, ("finished: " if ok else "could not finish: ") + prompt[:110], text[:300] if ok else "")
         await asyncio.to_thread(push_all, who, ok, text if ok else prompt)
 
     if mode != "auto":                              # l'utente ha scelto lui l'agente
@@ -1445,6 +1447,47 @@ async def handle_task(prompt: str, mode: str):
     who, ok = await run_with_fallback(agent, SAFE_PREFIX + refined + EN_TAIL, target, difficulty=plan["difficulty"])
     await finish(who, ok, await summarize(who, prompt) if ok else "")
 
+
+
+# ----------------------------- REGISTRO DELLE MODIFICHE: cosa e' stato fatto, quando e da chi (si apre col bottone "History") -----------------------------
+CLOG_FILE = HERE / ".hq_changelog.json"
+CLOG_KEEP = 1500
+_clog_lock = __import__("threading").Lock()
+
+
+def clog_load() -> list:
+    try:
+        d = json.loads(CLOG_FILE.read_text(encoding="utf-8"))
+        return d if isinstance(d, list) else []
+    except Exception:
+        return []
+
+
+def clog(kind: str, by: str, text: str, detail: str = "", builder: str = "") -> dict:
+    """Aggiunge una voce: kind = world | task | settings | memory; by = agente o "luca"; il sito la riceve in diretta."""
+    e = {"id": f"{int(time.time() * 1000):x}", "at": int(time.time()), "kind": kind, "by": by, "text": text[:300], "detail": (detail or "")[:400]}
+    if builder and builder != by:
+        e["builder"] = builder
+    try:
+        with _clog_lock:
+            d = clog_load()
+            d.append(e)
+            CLOG_FILE.write_text(json.dumps(d[-CLOG_KEEP:], ensure_ascii=False), encoding="utf-8")
+    except Exception as ex:
+        print("clog:", ex, file=sys.stderr, flush=True)
+    try:
+        asyncio.get_running_loop().create_task(broadcast({"type": "changelog", "entry": e}))
+    except RuntimeError:
+        pass
+    return e
+
+
+@app.get("/api/changelog")
+async def api_changelog(kind: str = "", limit: int = 400):
+    d = clog_load()
+    if kind:
+        d = [e for e in d if e.get("kind") == kind]
+    return d[-max(1, min(CLOG_KEEP, limit)):][::-1]
 
 
 # ----------------------------- CHAT TRA AGENTI (seconda bolla): cosa si dicono fra loro -----------------------------
@@ -1679,6 +1722,7 @@ async def world_build(force: bool = False, author: str = "", season: str = "") -
         world_save(w)
     finally:
         _world_busy[0] = False
+    clog("world", ev["by"], ev.get("text", ""), f"{ev['season']} · {'idea from the local model' if ev.get('ai') else 'random pick'}", ev.get("builder", ""))
     await world_announce(ev)
     return ev
 
@@ -1748,7 +1792,10 @@ async def api_world():
 
 @app.post("/api/world/settings")
 async def api_world_settings(body: dict):
-    world_settings_save(body)
+    old = world_settings(); new = world_settings_save(body)
+    ch = [f"{k}: {old[k]} → {new[k]}" for k in new if new[k] != old.get(k)]
+    if ch:
+        clog("settings", "luca", "changed the World settings", "; ".join(ch))
     v = world_view(); await broadcast({"type": "world", "world": v}); return v
 
 
@@ -1762,6 +1809,7 @@ async def api_world_build(body: dict = None):
 @app.post("/api/world/reset")
 async def api_world_reset():
     w = world_fresh(); world_save(w)
+    clog("world", "luca", "reset the whole world (island, objects and desk extras erased)")
     v = world_view(); await broadcast({"type": "world", "world": v, "reset": True}); return v
 
 

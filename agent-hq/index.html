@@ -320,6 +320,21 @@
   #worldpanel .wbtns { display: flex; gap: 8px; margin-top: 10px; } #worldpanel .wbtns button { flex: 1; background: #2f6bff; color: #fff; border: 0; border-radius: 10px; padding: 9px; cursor: pointer; font-weight: 700; font: inherit; font-weight: 700; }
   #worldpanel .wbtns button.danger { background: #6b2530; } #worldpanel .wbtns button:disabled { opacity: .55; cursor: wait; }
   #worldpanel .wlog { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid #23284a; font-size: 12px; } #worldpanel .wlog > span:first-child { flex: 0 0 42px; color: var(--mute); } #worldpanel .wlog i { color: var(--mute); }
+
+  /* ===== STORICO DELLE MODIFICHE ===== */
+  #histpanel { position: fixed; top: 56px; right: 10px; z-index: 5000; width: min(94vw, 480px); max-height: 80vh; overflow: auto; background: #171a30; border: 1px solid #4a5398; border-radius: 12px; padding: 12px; display: none; font-size: 13px; box-shadow: 0 10px 40px #000c; }
+  #histpanel h3 { margin: 0 0 8px; font-size: 14px; }
+  #histpanel .hchips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  #histpanel .hchips button { background: #0e1124; color: var(--txt); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+  #histpanel .hchips button.on { background: #2f6bff; border-color: #2f6bff; color: #fff; }
+  #histpanel .hday { position: sticky; top: -12px; z-index: 1; margin: 10px -12px 4px; padding: 5px 12px; background: #1d2140; color: var(--mute); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  #histpanel .hrow { display: flex; gap: 9px; padding: 7px 0; border-bottom: 1px solid #23284a; align-items: flex-start; }
+  #histpanel .hrow .hi { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #26306a; font-size: 13px; }
+  #histpanel .hrow .hb { flex: 1; min-width: 0; line-height: 1.35; word-break: break-word; }
+  #histpanel .hrow .hm { color: var(--mute); font-size: 11px; margin-top: 1px; }
+  #histpanel .hrow .ht { flex: 0 0 auto; color: var(--mute); font-size: 11px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  #histpanel .hrow.new { animation: hnew 1.6s ease-out; } @keyframes hnew { from { background: #2f6bff44; } }
+  #histpanel .hempty { color: var(--mute); padding: 14px 0; text-align: center; }
 </style>
 </head>
 <body>
@@ -330,6 +345,7 @@
   <button id="pushbtn" class="tb" title="Enable task completion notifications"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 8h18c0-1-3-2-3-8m-8 12a2 2 0 0 0 4 0"/></svg><span>Notify</span></button>
   <button id="usagebtn" class="tb" title="Show remaining agent quota" aria-expanded="false" aria-controls="usagepanel"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg>Usage</button>
   <button id="worldbtn" class="tb" title="What the agents build: island, decorations and settings"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>World</button>
+  <button id="histbtn" class="tb" title="Everything that was changed: what, when and by whom"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/></svg>History</button>
   <button id="membtn" class="tb" title="Manage what agents remember"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5a2 2 0 0 1 0-4h14M5 4a2 2 0 0 0-2 2v12m5-9h7"/></svg>Memory</button>
   <button id="devbtn" class="tb" title="Show recognized devices"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Devices</button>
   <div id="locks"><span class="nolock">🔓 No locked files</span></div>
@@ -337,6 +353,7 @@
 <div id="devpanel"></div>
 <div id="mempanel"></div>
 <div id="worldpanel"></div>
+<div id="histpanel"></div>
 <div id="main">
   <div id="scrollwrap"><div id="office"></div></div>
   <div id="usagepanel"><h4><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg> Remaining usage</h4><div id="usagerows"></div><button id="usagerefresh" class="tb" style="width:100%;margin-top:8px"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-3a8 8 0 0 1 13-4l2 3M4 16l2 3a8 8 0 0 0 13-4"/></svg><span>Refresh usage</span></button><p>Read from each CLI (/usage). Claude uses it to decide who gets a task; it refreshes every 15 min. An agent with no credit rests 3h.</p></div>
@@ -730,7 +747,7 @@ function renderMem() {
   memPanel.querySelectorAll(".mnote button").forEach(b => b.onclick = async () => { MEM = await memJson("api/memory/delete", { id: b.dataset.id }); renderMem(); });
 }
 document.getElementById("membtn").onclick = async () => {
-  memPanel.style.display = memPanel.style.display === "block" ? "none" : "block"; if (memPanel.style.display === "block") worldPanel.style.display = "none";
+  memPanel.style.display = memPanel.style.display === "block" ? "none" : "block"; if (memPanel.style.display === "block") { worldPanel.style.display = "none"; histPanel.style.display = "none"; }
   if (memPanel.style.display === "block") { try { MEM = await (await fetch("api/memory")).json(); } catch (e) {} renderMem(); }
 };
 const greetName = (c) => (MEM.name && Math.random() < .5) ? c.replace(/[!.\s]*$/, `, ${MEM.name}!`) : c;   // Santa a volte chiama l'utente per nome
@@ -1031,6 +1048,7 @@ function connect() {
     else if (m.type === "locks") applyLocks(m.locks);
     else if (m.type === "memory") { MEM = m.memory; renderMem(); }
     else if (m.type === "chatter") addChatter(m.msg);
+    else if (m.type === "changelog") onChangelog(m.entry);
     else if (m.type === "world") onWorld(m);
     else if (m.type === "dispatch") onDispatch(m);
     else if (m.type === "usage") { usageData = m.usage; renderUsage(); }
@@ -1837,10 +1855,42 @@ function renderWorld() {
 }
 document.getElementById("worldbtn").onclick = async () => {
   const open = worldPanel.style.display !== "block";
-  ["devpanel", "mempanel"].forEach(id => document.getElementById(id).style.display = "none");
+  ["devpanel", "mempanel", "histpanel"].forEach(id => document.getElementById(id).style.display = "none");
   worldPanel.style.display = open ? "block" : "none";
   if (open) { try { WORLD = await (await fetch("api/world")).json(); } catch (e) {} renderWorld(); }
 };
+
+// ===== STORICO: tutte le modifiche (cosa, quando, da chi) =====
+const histPanel = document.getElementById("histpanel");
+let HIST = [], histKind = "";
+const H_KIND = { world: ["🏝", "World"], task: ["✅", "Tasks"], settings: ["⚙️", "Settings"], memory: ["🧠", "Memory"] };
+function dayLabel(sec) {
+  const d = new Date(sec * 1000), t = new Date(), y = new Date(Date.now() - 864e5), same = (a, b) => a.toDateString() === b.toDateString();
+  return same(d, t) ? "Today" : same(d, y) ? "Yesterday" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: d.getFullYear() === t.getFullYear() ? undefined : "numeric" });
+}
+const whoHtml = (a) => a === "luca" ? `<b style="color:#9cc0ff">${esc(MEM.name || "Luca")}</b>` : nameHtml(a);
+function histRow(e, isNew) {
+  const k = H_KIND[e.kind] || ["•", e.kind], w = whoHtml(e.by) + (e.builder ? ` <span class="hm" style="display:inline">with ${nameHtml(e.builder)}</span>` : "");
+  return `<div class="hrow${isNew ? " new" : ""}"><span class="hi" title="${esc(k[1])}">${k[0]}</span><div class="hb">${w} ${esc(e.text)}${e.detail ? `<div class="hm">${esc(e.detail)}</div>` : ""}</div><span class="ht" title="${esc(new Date(e.at * 1000).toLocaleString())}">${hhmmOf(e.at)}</span></div>`;
+}
+function renderHist(newId) {
+  if (histPanel.style.display !== "block") return;
+  const list = HIST.filter(e => !histKind || e.kind === histKind);
+  let html = `<h3>History · what changed, when and by whom</h3><div class="hchips"><button data-k="" class="${histKind ? "" : "on"}">All (${HIST.length})</button>` +
+    Object.entries(H_KIND).map(([k, v]) => `<button data-k="${k}" class="${histKind === k ? "on" : ""}">${v[0]} ${v[1]} (${HIST.filter(e => e.kind === k).length})</button>`).join("") + `</div>`;
+  let last = "";
+  list.forEach(e => { const d = dayLabel(e.at); if (d !== last) { html += `<div class="hday">${esc(d)}</div>`; last = d; } html += histRow(e, e.id === newId); });
+  if (!list.length) html += `<div class="hempty">Nothing recorded yet.</div>`;
+  histPanel.innerHTML = html;
+  histPanel.querySelectorAll(".hchips button").forEach(b => b.onclick = () => { histKind = b.dataset.k; renderHist(); });
+}
+document.getElementById("histbtn").onclick = async () => {
+  const open = histPanel.style.display !== "block";
+  ["devpanel", "mempanel", "worldpanel"].forEach(id => document.getElementById(id).style.display = "none");
+  histPanel.style.display = open ? "block" : "none";
+  if (open) { try { HIST = await (await fetch("api/changelog")).json(); } catch (e) {} renderHist(); }
+};
+function onChangelog(entry) { HIST.unshift(entry); renderHist(entry.id); }
 
 connect();
 </script>

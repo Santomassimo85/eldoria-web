@@ -37,3 +37,8 @@ State: `.hq_world.json` (island level, items, desk extras, log, daily AI counter
 
 ## API
 `GET /api/world` · `POST /api/world/settings {…}` · `POST /api/world/build {agent?, season?}` · `POST /api/world/reset` · WS `{type:"world", world, event}`.
+
+## History (change log)
+Button **History** in the top bar. Every change is saved with *what*, *when* (date + time) and *who* (the agent, plus the helper if any, or you):
+world builds / island growth / desk extras / world reset · finished (or failed) tasks with the agent's summary · setting changes (old → new) · memories added.
+Stored in `.hq_changelog.json` (last 1500), live updates via WS `{type:"changelog"}`, `GET /api/changelog?kind=world|task|settings|memory&limit=N`. Filter chips and day groups in the panel.
