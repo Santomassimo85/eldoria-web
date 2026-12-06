@@ -370,7 +370,7 @@ let AS = 1; const FOOT = 37;                                   // dal punto di a
 const deskR = () => ISO.TW * .5;                               // raggio di ingombro di una scrivania (nel piano isometrico)
 const WORK = i => ({ x: LAY.deskX[i], y: LAY.deskYs[i], dy: -deskR() / 2 - 3 + FOOT });   // subito dietro la propria scrivania: il portatile resta davanti
 const HOME = i => ({ x: LAY.home[i].x, y: LAY.home[i].y, dy: 0 });
-function setAgentPos(e) { e.root.style.left = e.px + "px"; e.root.style.top = e.py + "px"; e.root.style.zIndex = Math.max(1, Math.round(e.py - FOOT)); }   // piu' in basso = piu' davanti
+function setAgentPos(e) { e.root.style.left = e.px + "px"; e.root.style.top = e.py + "px"; e.root.style.zIndex = Math.max(1, Math.round(e.py - FOOT)) * 2; }   // piu' in basso = piu' davanti
 
 const px = (x, y, w, h, c, cls = "") => `<rect x="${x*8}" y="${y*8}" width="${w*8}" height="${h*8}" fill="${c}" class="${cls}"/>`;
 const q = (x, y, w, h, c, cls = "") => `<rect x="${x*4}" y="${y*4}" width="${w*4}" height="${h*4}" fill="${c}" class="${cls}"/>`;   // griglia fine 20x26
@@ -569,7 +569,7 @@ function place() {
   const st = q(".stars"); if (st) st.style.bottom = fromBottom + "px";
   const au = q(".aurora"); if (au) au.style.height = hz * 0.9 + "px";
   const ig = q(".igloo"); if (ig) { ig.style.top = (hz - 44) + "px"; ig.style.left = "8px"; }
-  const sa = q("#santa"); if (sa) { sa.style.left = L.santa.x + "px"; sa.style.top = L.santa.y + "px"; sa.style.zIndex = Math.round(L.santa.y - FOOT); }
+  const sa = q("#santa"); if (sa) { sa.style.left = L.santa.x + "px"; sa.style.top = L.santa.y + "px"; sa.style.zIndex = Math.max(1, Math.round(L.santa.y - FOOT)) * 2; }
   const tr = q("#tree"); if (tr) { tr.style.left = L.tree.x + "px"; tr.style.top = L.tree.y + "px"; }
   const sea = q(".sea"); if (sea) { sea.style.top = hz + "px"; sea.style.height = "58px"; }
   const sun = q(".sun"); if (sun) { sun.style.left = (L.portrait ? .78 : .82) * L.W + "px"; sun.style.top = hz * 0.38 + "px"; }
@@ -1579,7 +1579,7 @@ function agentsNow() {
   [...order.map(a => els[a] && els[a].root), document.getElementById("santa")].forEach(el => {
     const sp = el && el.querySelector(".sprite"); if (!sp) return;
     const b = sp.getBoundingClientRect(), fx = ((b.left + b.right) / 2 - o.left) / sc, fy = (b.bottom - o.top) / sc, [gx, gy] = GX(fx, fy - 4);
-    out.push({ x: gx, y: gy, r: .45, h: 1.7, sx: fx, sy: fy, top: (b.top - o.top) / sc, l: (b.left - o.left) / sc, rr: (b.right - o.left) / sc, walk: el.classList.contains("walking") });
+    out.push({ el, x: gx, y: gy, r: .45, h: 1.7, sx: fx, sy: fy, top: (b.top - o.top) / sc, l: (b.left - o.left) / sc, rr: (b.right - o.left) / sc, walk: el.classList.contains("walking") });
   });
   return out;
 }
@@ -1611,6 +1611,36 @@ function stepParts(dt, t) {
   }
   ISO.parts = ISO.parts.filter(p => p.life > 0); ISO.rip = ISO.rip.filter(r => (r.t += dt) < .5);
 }
+// ===== OCCLUSIONE: alberi e oggetti DAVANTI a un agente lo coprono (gli agenti sono elementi DOM sopra il canvas, quindi ridisegno gli oggetti sopra di loro) =====
+function drawOccluders(S, t) {
+  const I = ISO, sc = I.scale, items = I.drawList;
+  for (const a of I.ag) {
+    const el = a.el; if (!el) continue;
+    let cv = el._occ;
+    if (!cv) { cv = el._occ = document.createElement("canvas"); cv.className = "occ"; cv.style.cssText = "position:absolute;pointer-events:none"; office.appendChild(cv); cv._has = false; }
+    const left = Math.floor(a.l - 36), top = Math.floor(a.top - 8), w = Math.ceil(a.rr - a.l + 72), hgt = Math.ceil(a.sy + FOOT + 6 - top);
+    const list = [];
+    for (const it of items) {
+      if (!it.kind || it.kind === "desk") continue;
+      const ix = it.gx, iy = it.gy; if (ix == null) continue;
+      if (ix + iy <= a.x + a.y + .08) continue;                                // solo cio' che sta davanti
+      const sx = I.ox + (ix - iy) * I.TW / 2, sy = I.oy + (ix + iy) * I.TH / 2;
+      const s0 = I.TW / 80; if (Math.abs(sx - a.sx) > (a.rr - a.l) / 2 + 42 * s0 || sy < a.sy - 6 || sy - a.sy > 125 * s0) continue;
+      list.push(it);
+    }
+    cv.style.zIndex = (parseInt(el.style.zIndex) || 1) + 1;
+    if (!list.length) { if (cv._has) { cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); cv._has = false; } continue; }
+    if (cv._w !== w || cv._h !== hgt || cv._s !== sc) { cv.width = Math.round(w * sc); cv.height = Math.round(hgt * sc); cv.style.width = w + "px"; cv.style.height = hgt + "px"; cv._w = w; cv._h = hgt; cv._s = sc; }
+    cv.style.left = left + "px"; cv.style.top = top + "px";
+    const c = cv.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, cv.width, cv.height);
+    c.setTransform(sc, 0, 0, sc, -left * sc, -top * sc);
+    for (const it of list) drawPropBorn(c, it, S, t);
+    c.globalCompositeOperation = "source-atop"; c.fillStyle = S.tint; c.fillRect(left, top, w, hgt); c.globalCompositeOperation = "source-over";
+    cv._has = true;
+  }
+}
+
 function isoFrame(ts) {
   requestAnimationFrame(isoFrame);
   if (ts < ISO.last) ISO.last = ts;
@@ -1645,6 +1675,7 @@ function isoFrame(ts) {
   for (const p of ISO.parts) { const q = PX(p.x, p.y, p.z); if (p.k === "rain") { c.strokeStyle = p.col; c.lineWidth = 2; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - 2, q[1] - 14); c.stroke(); } else { c.globalAlpha = clamp(p.life * 1.2, 0, 1); c.fillStyle = p.col; if (p.k === "leaf" || p.k === "petal") { c.fillRect(q[0], q[1], p.sz + 2, p.sz - (Math.sin(t * 5 + p.ph) > 0 ? 1 : 0)); } else c.fillRect(q[0], q[1], p.sz, p.sz); c.globalAlpha = 1; } }
   if (SEASON === "autumn" || SEASON === "spring") ISO.flies.forEach(f => { f.a += (Math.random() - .5) * 2 * dt * 3; f.x = clamp(f.x + Math.cos(f.a) * .5 * dt, .5, ISO.N - .5); f.y = clamp(f.y + Math.sin(f.a) * .5 * dt, .5, ISO.N - .5); const q = PX(f.x, f.y, f.z + Math.sin(t * 2 + f.ph) * .2), a = .5 + .5 * Math.sin(t * 4 + f.ph); if (SEASON === "autumn") { c.fillStyle = `rgba(255,230,120,${a})`; c.fillRect(q[0], q[1], 3, 3); glow(c, q[0], q[1], 16, "#ffe070", a * .5); } else { c.fillStyle = f.ph > 3 ? "#ff9ad0" : "#ffe070"; c.fillRect(q[0] - 3, q[1], 3, 2); c.fillRect(q[0] + 1, q[1] + (Math.sin(t * 12 + f.ph) > 0 ? 0 : 1), 3, 2); } });
   c.fillStyle = S.tint; c.fillRect(0, 0, W, H);
+  drawOccluders(S, t);
   if (SEASON === "summer" || SEASON === "spring") { c.fillStyle = "rgba(255,255,220,.05)"; for (let k = 0; k < 3; k++) { const x0 = W * (.55 + k * .12) + Math.sin(t * .3 + k) * 20; poly(c, [[x0, 0], [x0 + 60, 0], [x0 - 200, H], [x0 - 260, H]], "rgba(255,255,220,.045)"); } }
 }
 function isoAttach() {
