@@ -50,9 +50,6 @@
   #asc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; display: block; }
   #office[class*="s-"] { background: #05081a !important; }
   #office .snowfall, #office .stars { display: none !important; }
-  #asc2 { display: none; }
-  #asc { image-rendering: pixelated; }
-  .desk .top { display: none; }
   #office { position: absolute; left: 0; top: 0; width: 1000px; height: 470px; transform-origin: 0 0; overflow: hidden; /* misure e scala impostate da fit() */
     background: linear-gradient(#070b24 0%, #11204a 38%, #1d3a6b 52%, #1d3a6b 52%); }
   .stars { position: absolute; left: 0; right: 0; top: 0; bottom: 50%; background-image:
@@ -96,15 +93,8 @@
   .box.s { width: 15px; height: 13px; } .box.l { width: 28px; height: 22px; }
 
   /* scrivanie con laptop */
-  .desk { position: absolute; width: 0; height: 0; z-index: 40; }
-  .desk .dcv { position: absolute; image-rendering: pixelated; pointer-events: none; }
-  .desk .lt { position: absolute; left: 0; bottom: var(--ht, 24px); transform: translateX(-50%) scale(var(--ls, .8)); transform-origin: 50% 100%; }
-  .scr { fill: #101828; transition: fill .4s; }
   .desk.on .scr { fill: var(--c); animation: scr 0.9s steps(2) infinite; }
   .desk.on .lt { filter: drop-shadow(0 0 12px var(--c)); }
-  @keyframes scr { 50% { opacity: .75; } }
-  .desk .top { position: absolute; left: 0; right: 0; bottom: 14px; height: 12px; background: #8a6a4f; border-radius: 3px; box-shadow: 0 4px 0 #5a4331; }
-  .desk .lbl { display: none; position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--c); text-shadow: 0 1px 0 #000a; }
 
   /* agenti */
   #office.narrow .agent { width: 120px; } #office.narrow .bubble { font-size: 11px; }
@@ -274,7 +264,6 @@
   .s-autumn .gift-hand::before, .s-spring .gift-hand::before, .s-summer .gift-hand::before { display: none; }
   .s-summer .gift-hand { width: 16px; height: 16px; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 20%, #e63946 21% 55%, #3a86ff 56%); }
   .s-spring .gift-hand { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #ff7aa8; box-shadow: 0 0 0 3px #ffd0e0; }
-  .s-summer .desk .top { background: #c9a36b; box-shadow: 0 4px 0 #8f7040; }
   .s-autumn .name, .s-summer .name, .s-spring .name { text-shadow: 0 1px 0 #000c, 0 0 6px #000a; }
   .s-summer .badge, .s-spring .badge, .s-autumn .badge { background: #10204acc; }
   .pile-leaf { position: relative; width: 56px; height: 20px; }
@@ -386,40 +375,46 @@ function setAgentPos(e) { e.root.style.left = e.px + "px"; e.root.style.top = e.
 const px = (x, y, w, h, c, cls = "") => `<rect x="${x*8}" y="${y*8}" width="${w*8}" height="${h*8}" fill="${c}" class="${cls}"/>`;
 const q = (x, y, w, h, c, cls = "") => `<rect x="${x*4}" y="${y*4}" width="${w*4}" height="${h*4}" fill="${c}" class="${cls}"/>`;   // griglia fine 20x26
 function shade(hex, f) {
+  if (hex.length === 4) hex = "#" + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
   const n = parseInt(hex.slice(1), 16), c = v => Math.max(0, Math.min(255, Math.round(v * f)));
   return "#" + ((1 << 24) + (c(n >> 16) << 16) + (c((n >> 8) & 255) << 8) + c(n & 255)).toString(16).slice(1);
 }
-function hatSVG(hat, m) {
-  if (hat === "beanie") return `${q(5,3,10,4,"#d2691e")}${q(5,5,10,1,"#f0b36a")}${q(9,1,2,2,"#8a3a12")}${q(4,6,12,2,"#f0b36a")}${q(5,6,10,1,"#e09a4a")}`;
-  if (hat === "straw") return `${q(7,3,6,3,"#f2d27a")}${q(7,5,6,1,"#d8262c")}${q(2,6,16,2,"#e8c26a")}${q(2,7,16,1,"#c9a24a")}`;
-  if (hat === "flower") return `${q(5,6,10,2,m.hair)}${q(6,5,2,2,"#ff7aa8")}${q(9,4,2,2,"#fff")}${q(12,5,2,2,"#ffd84a")}${q(8,5,1,1,"#3a9a4a")}${q(11,4,1,1,"#3a9a4a")}`;
-  return `${q(6,3,8,3,"#d8262c")}${q(7,2,6,1,"#d8262c")}${q(8,1,4,1,"#d8262c")}${q(12,1,3,2,"#b81e24")}${q(14,2,3,3,"#fff")}${q(4,6,12,2,"#fff")}${q(5,7,10,1,"#e6eaf5")}${q(8,3,2,1,"#f04a50")}`;
+// ===== PERSONAGGI VETTORIALI LISCI (stesso stile degli alberi: curve, luci e ombre a strati, niente griglia a pixel) =====
+let _gid = 0;
+function gradDef(id, c, a = 1.22, b = .74) { return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(c, a)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, b)}"/></linearGradient>`; }
+function gradDefX(id, c, a = 1.2, b = .78) { return `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${shade(c, a)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, b)}"/></linearGradient>`; }
+function hatSVG(hat, m, P) {
+  const H = m.hair;
+  if (hat === "beanie") return `<path d="M17 22 Q17 2 40 2 Q63 2 63 22 Q40 17 17 22Z" fill="url(#${P}hb)"/><path d="M15 21 Q40 13 65 21 L65 27 Q40 20 15 27Z" fill="#f4c27a"/><path d="M15 25 Q40 18 65 25 L65 27 Q40 20 15 27Z" fill="#d9954a"/><circle cx="40" cy="3" r="5.5" fill="#fff4dc"/><circle cx="38" cy="1.5" r="2" fill="#fff"/>`;
+  if (hat === "straw") return `<ellipse cx="40" cy="20" rx="34" ry="8" fill="#d9b25a"/><ellipse cx="40" cy="18.5" rx="34" ry="7" fill="#f2d27a"/><path d="M22 18 Q22 3 40 3 Q58 3 58 18 Q40 22 22 18Z" fill="url(#${P}hs)"/><path d="M22 15 Q40 20 58 15 L58 19 Q40 24 22 19Z" fill="#d8262c"/><path d="M28 7 Q36 3 44 5" stroke="#fff6c8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  if (hat === "flower") return `<path d="M17 24 Q40 12 63 24" stroke="#3a9a4a" stroke-width="3.2" fill="none" stroke-linecap="round"/>${[[22, 20, "#ff7aa8"], [31, 15, "#fff"], [40, 13.5, "#ffd84a"], [49, 15, "#ff7aa8"], [58, 20, "#fff"]].map(([x, y, c]) => `<g><circle cx="${x - 2.6}" cy="${y}" r="3" fill="${c}"/><circle cx="${x + 2.6}" cy="${y}" r="3" fill="${c}"/><circle cx="${x}" cy="${y - 2.6}" r="3" fill="${c}"/><circle cx="${x}" cy="${y + 2.6}" r="3" fill="${c}"/><circle cx="${x}" cy="${y}" r="2" fill="#f0a020"/></g>`).join("")}`;
+  return `<path d="M17 22 Q17 6 38 4 Q58 3 72 22 Q60 16 40 14 Q26 13 17 22Z" fill="url(#${P}hh)"/><path d="M62 10 Q76 14 70 30 Q66 22 58 16Z" fill="#b81e24"/><circle cx="71" cy="31" r="6.5" fill="#fff"/><circle cx="69" cy="29" r="2.4" fill="#fff"/><path d="M13 22 Q40 10 67 22 Q68 30 62 28 Q40 18 18 28 Q12 30 13 22Z" fill="#fff"/><path d="M15 26 Q40 16 65 26 L65 28 Q40 18 15 28Z" fill="#dfe4f2"/>`;
 }
-function charSVG(m, hat, key) {   // pixel-art 20x26 con ombre, un look diverso per ogni agente; Agy e' una donna
-  const sk = m.skin, skd = shade(sk, .86), bd = m.body, bdd = shade(bd, .76), bdl = shade(bd, 1.22), hr = m.hair, hrd = shade(hr, .72);
-  const fem = key === "agy";
-  let back = "", body = "", face = "", front = "";
-  if (fem) back += `${q(4,8,2,11,hr)}${q(14,8,2,11,hr)}${q(4,17,2,2,hrd)}${q(14,17,2,2,hrd)}`;           // capelli lunghi dietro
-  // torso / vestito
-  body += `${q(5,16,10,6,bd)}${q(13,16,2,6,bdd)}${q(5,16,2,6,bdl)}${q(6,16,8,1,"#fff")}`;
-  if (fem) body += `${q(4,20,12,3,bd)}${q(14,20,2,3,bdd)}${q(4,22,12,1,bdl)}${q(5,19,10,1,"#f4d03f")}${q(9,19,2,1,"#fff")}`;      // gonna e cintura chiara
-  else body += `${q(5,20,10,1,"#2a1f1a")}${q(9,20,2,1,"#f4c542")}`;                                                                // cintura con fibbia
-  // testa
-  face += `${q(5,7,10,9,sk)}${q(5,15,10,1,skd)}${q(4,10,1,3,sk)}${q(15,10,1,3,sk)}`;
-  face += `${q(6,10,3,2,"#fff")}${q(7,10,2,2,"#16161e")}${q(11,10,3,2,"#fff")}${q(12,10,2,2,"#16161e")}${q(7,10,1,1,"#fff")}${q(12,10,1,1,"#fff")}`;
-  face += `${q(6,12,2,1,"#f0a0a0")}${q(12,12,2,1,"#f0a0a0")}${q(9,13,2,1,fem ? "#d23a5a" : "#b0605a")}`;
-  // capelli e accessori
-  if (key === "ollama") front += `${q(5,7,10,2,"#f2f2f2")}${q(5,9,1,2,"#f2f2f2")}${q(14,9,1,2,"#f2f2f2")}${q(6,14,8,5,"#f4f4f8")}${q(7,19,6,1,"#e6e6ee")}${q(6,9,4,3,"none")}${q(6,9,3,1,"#2a2a2a")}${q(6,11,3,1,"#2a2a2a")}${q(11,9,3,1,"#2a2a2a")}${q(11,11,3,1,"#2a2a2a")}${q(9,10,2,1,"#2a2a2a")}`;
-  else if (key === "kilo") front += `${q(5,7,10,2,hr)}${q(5,8,10,1,"#f4c542")}${q(5,9,1,2,hr)}${q(14,9,1,2,hr)}${q(9,8,2,1,"#ff7a1a")}`;
-  else if (key === "codex") front += `${q(5,7,10,2,hr)}${q(5,9,1,2,hr)}${q(14,9,1,2,hr)}${q(4,6,12,1,"#4dd2ff")}${q(3,9,2,4,"#4dd2ff")}${q(15,9,2,4,"#4dd2ff")}${q(3,9,1,4,"#2a9ac8")}${q(16,9,1,4,"#2a9ac8")}`;
-  else if (key === "claude") front += `${q(5,7,10,2,hr)}${q(5,9,1,2,hr)}${q(14,9,1,2,hr)}${q(5,16,10,2,"#ff7a3a")}${q(11,17,3,5,"#e0602a")}${q(5,16,10,1,"#ffa070")}`;
-  else front += `${q(5,7,10,3,hr)}${q(5,10,2,4,hr)}${q(13,10,2,4,hr)}${q(6,7,3,1,shade(hr,1.25))}${q(6,9,1,1,"#3a2a4a")}${q(13,9,1,1,"#3a2a4a")}${q(13,6,3,2,"#ff4d8d")}${q(12,7,1,1,"#ff4d8d")}`;   // Agy: frangia, ciglia, fiocco
-  const armsY = 16;
-  const arms = `${q(3,armsY,2,5,bd,"arm")}${q(3,armsY,1,5,bdl,"arm")}${q(3,21,2,2,sk,"arm")}${q(15,armsY,2,5,bd,"arm")}${q(16,armsY,1,5,bdd,"arm")}${q(15,21,2,2,sk,"arm")}${q(3,20,2,1,"#fff","arm")}${q(15,20,2,1,"#fff","arm")}`;
-  const pants = fem ? sk : "#2b2d45";
-  const legL = `<g class="legL">${q(6,23,3,fem?2:2,pants)}${q(5,24,4,2,"#1a1a24")}${q(5,24,4,1,"#2c2c3c")}</g>`;
-  const legR = `<g class="legR">${q(11,23,3,fem?2:2,pants)}${q(11,24,4,2,"#1a1a24")}${q(11,24,4,1,"#2c2c3c")}</g>`;
-  return `<svg class="char" viewBox="0 0 80 104" shape-rendering="crispEdges">${back}${legL}${legR}${body}${arms}${face}${front}${hatSVG(hat, m)}</svg>`;
+function charSVG(m, hat, key) {
+  const P = "c" + (++_gid) + "_", sk = m.skin, bd = m.body, hr = m.hair, fem = key === "agy";
+  const defs = gradDef(P + "sk", sk, 1.08, .86) + gradDef(P + "bd", bd) + gradDefX(P + "bx", bd, 1.18, .7) + gradDef(P + "hr", hr, 1.3, .62) +
+    gradDef(P + "hh", "#d8262c", 1.25, .8) + gradDef(P + "hb", "#d2691e", 1.25, .8) + gradDef(P + "hs", "#f2d27a", 1.1, .85) + gradDef(P + "pn", "#2b2d45", 1.5, .8);
+  const back = fem ? `<path d="M14 36 Q10 60 20 80 Q26 78 24 56Z" fill="url(#${P}hr)"/><path d="M66 36 Q70 60 60 80 Q54 78 56 56Z" fill="url(#${P}hr)"/>` : "";
+  const leg = (x) => `<g class="${x < 40 ? "legL" : "legR"}"><path d="M${x - 5} 80 L${x + 5} 80 L${x + 4.5} 94 L${x - 4.5} 94Z" fill="${fem ? "url(#" + P + "sk)" : "url(#" + P + "pn)"}"/><path d="M${x - 7} 93 Q${x} 90 ${x + 7} 93 Q${x + 9} 99 ${x + 5} 100 L${x - 6} 100 Q${x - 9} 99 ${x - 7} 93Z" fill="#23232e"/><path d="M${x - 5} 94 Q${x} 92 ${x + 4} 94" stroke="#5a5a72" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`;
+  let body = `<path d="M23 62 Q23 54 40 54 Q57 54 57 62 L60 86 Q40 93 20 86Z" fill="url(#${P}bd)"/><path d="M23 62 Q23 54 33 54 L31 90 Q24 88 20 86Z" fill="#fff" opacity=".13"/><path d="M57 62 Q57 54 47 54 L49 90 Q56 88 60 86Z" fill="#000" opacity=".16"/>`;
+  if (fem) body += `<path d="M21 78 Q40 84 59 78 L64 92 Q40 100 16 92Z" fill="url(#${P}bd)"/><path d="M21 78 Q40 84 59 78" stroke="#f4d03f" stroke-width="3" fill="none"/><circle cx="40" cy="81" r="2.6" fill="#fff"/>`;
+  else body += `<path d="M22 79 Q40 85 58 79 L58.5 82 Q40 88 21.5 82Z" fill="#2a1f1a"/><rect x="36.5" y="79" width="7" height="5" rx="1.4" fill="#f4c542"/>`;
+  body += `<path d="M31 55 Q40 62 49 55 L47 58 Q40 63 33 58Z" fill="#fff" opacity=".9"/>`;
+  const arm = (x, dx) => `<g class="arm"><path d="M${x} 58 Q${x + dx} 56 ${x + dx * 2} 60 L${x + dx * 2.2} 79 Q${x + dx} 82 ${x - dx * .2} 79Z" fill="url(#${P}bx)"/><circle cx="${x + dx * .95}" cy="82" r="4.3" fill="url(#${P}sk)"/></g>`;
+  const arms = arm(24, -7) + arm(56, 7);
+  let face = `<ellipse cx="40" cy="38" rx="24.5" ry="23" fill="url(#${P}sk)"/><ellipse cx="14.8" cy="42" rx="3.2" ry="5" fill="${shade(sk, .95)}"/><ellipse cx="65.2" cy="42" rx="3.2" ry="5" fill="${shade(sk, .95)}"/>` +
+    `<ellipse cx="29.5" cy="40" rx="4.1" ry="5.2" fill="#16161e"/><ellipse cx="50.5" cy="40" rx="4.1" ry="5.2" fill="#16161e"/><circle cx="31" cy="38" r="1.7" fill="#fff"/><circle cx="52" cy="38" r="1.7" fill="#fff"/><circle cx="28.4" cy="42" r=".9" fill="#fff" opacity=".7"/><circle cx="49.4" cy="42" r=".9" fill="#fff" opacity=".7"/>` +
+    `<ellipse cx="24" cy="48" rx="4" ry="2.6" fill="#ff8a8a" opacity=".42"/><ellipse cx="56" cy="48" rx="4" ry="2.6" fill="#ff8a8a" opacity=".42"/><path d="M36 50 Q40 54 44 50" stroke="${fem ? "#c23a5a" : "#9a4a44"}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  const hairTop = `<path d="M15 36 Q13 11 40 11 Q67 11 65 36 Q62 22 52 20 Q44 24 34 20 Q22 22 15 36Z" fill="url(#${P}hr)"/><path d="M26 15 Q33 11 42 12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".25"/>`;
+  let front = "";
+  if (key === "ollama") front = `<path d="M15 34 Q12 8 40 8 Q68 8 65 34 Q62 18 52 16 Q40 22 28 16 Q18 18 15 34Z" fill="url(#${P}hr)"/><path d="M17 46 Q16 66 40 70 Q64 66 63 46 Q58 58 50 56 Q40 60 30 56 Q22 58 17 46Z" fill="url(#${P}hr)"/><path d="M34 56 Q40 60 46 56" stroke="#9a4a44" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0"/><circle cx="29.5" cy="40" r="7.4" fill="none" stroke="#2a2a2e" stroke-width="2"/><circle cx="50.5" cy="40" r="7.4" fill="none" stroke="#2a2a2e" stroke-width="2"/><path d="M36.8 39 Q40 37 43.2 39" stroke="#2a2a2e" stroke-width="2" fill="none"/>` +
+    `<path d="M26 54 L54 54 L56 88 Q40 92 24 88Z" fill="#f6f6fa" opacity=".95"/><path d="M26 54 L40 70 L54 54" stroke="#cfd4e4" stroke-width="2" fill="none"/><rect x="43" y="74" width="8" height="6" rx="1.5" fill="none" stroke="#b8bfd6" stroke-width="1.4"/>`;
+  else if (key === "kilo") front = hairTop + `<path d="M14 25 Q40 15 66 25 L66 31 Q40 21 14 31Z" fill="#f4c542"/><path d="M14 25 Q40 15 66 25 L66 27 Q40 17 14 27Z" fill="#ffe27a"/><circle cx="40" cy="22.5" r="3.4" fill="#ff7a1a"/>`;
+  else if (key === "codex") front = hairTop + `<path d="M12 40 Q8 8 40 8 Q72 8 68 40" stroke="#2a9ac8" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M12 40 Q8 8 40 8 Q72 8 68 40" stroke="#6ee0ff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/><rect x="7" y="35" width="9" height="16" rx="4.5" fill="#4dd2ff"/><rect x="64" y="35" width="9" height="16" rx="4.5" fill="#4dd2ff"/><rect x="7" y="35" width="4" height="16" rx="2" fill="#2a9ac8"/><rect x="69" y="35" width="4" height="16" rx="2" fill="#2a9ac8"/>`;
+  else if (key === "claude") front = hairTop + `<path d="M22 56 Q40 66 58 56 L58 63 Q40 72 22 63Z" fill="#ff7a3a"/><path d="M22 56 Q40 66 58 56 L58 58 Q40 68 22 58Z" fill="#ffa070"/><path d="M46 63 L54 63 L55 79 L46 77Z" fill="#e0602a"/>`;
+  else front = `<path d="M14 40 Q10 8 40 8 Q70 8 66 40 Q62 22 54 22 Q50 30 40 22 Q28 30 24 22 Q16 22 14 40Z" fill="url(#${P}hr)"/><path d="M27 13 Q36 8 46 10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".3"/><path d="M52 14 Q60 8 66 14 Q60 20 52 14Z" fill="#ff4d8d"/><path d="M52 14 Q44 8 38 14 Q44 20 52 14Z" fill="#ff4d8d"/><circle cx="52" cy="14" r="3" fill="#ff8fb8"/>`;
+  const ground = `<ellipse cx="40" cy="99" rx="24" ry="4.2" fill="#000" opacity=".18"/>`;
+  return `<svg class="char" viewBox="0 0 80 104" overflow="visible"><defs>${defs}</defs>${ground}${back}${leg(33)}${leg(47)}${body}${arms}${face}${front}${hatSVG(hat, m, P)}</svg>`;
 }
 const DISP = {   // il dispatcher cambia look, nome e frasi con la stagione
   winter: { name: "SANTA AGENTUS", cheer: "Ho ho ho!", R: "#d8262c", Rd: "#a81a20", Rl: "#f0484e", Wt: "#fff", Wd: "#dfe4f2", B: "#fff", Bd: "#dfe4f2", Hc: "#d8262c", Hd: "#a81a20", pom: "#fff", glasses: false,
@@ -432,26 +427,23 @@ const DISP = {   // il dispatcher cambia look, nome e frasi con la stagione
     lines: ["Let's plant some fresh features!", "New buds, new builds.", "Bugs are blooming, let's weed.", "April showers bring green tests.", "Smell that? That's clean code.", "Time to grow this project."] }
 };
 const dsp = () => DISP[SEASON] || DISP.winter;
-function santaSVG() {   // Dispatcher: grande, tondo, barba; vestito a tema con la stagione
-  const D = dsp(), R = D.R, Rd = D.Rd, Rl = D.Rl, W = D.Wt, Wd = D.Wd;
-  let s = "";
-  s += `${q(7,24,8,2,"#15151c")}${q(17,24,8,2,"#15151c")}${q(8,24,6,1,"#2c2c3a")}${q(18,24,6,1,"#2c2c3a")}`;           // stivali
-  [[12,9,20],[13,7,22],[14,6,23],[15,6,23],[16,6,23],[17,6,23],[18,6,23],[19,6,23],[20,6,23],[21,7,22],[22,8,21],[23,9,20]].forEach(([y,x1,x2]) => s += q(x1,y,x2-x1+1,1,R));  // pancione
-  s += `${q(20,14,3,9,Rd)}${q(7,14,3,8,Rl)}${q(14,12,3,11,W)}${q(14,12,3,1,Wd)}${q(8,22,16,2,W)}${q(8,23,16,1,Wd)}`;     // bordo e orlo
-  s += `${q(6,17,20,2,"#15151c")}${q(14,17,4,2,"#f4c542")}${q(15,17,2,2,"#ffe27a")}`;                                    // cintura con fibbia
-  const arm = (x) => `${q(x,13,3,6,R,"arm")}${q(x,18,3,1,W,"arm")}${q(x,19,3,3,"#15151c","arm")}`;
-  s += arm(2) + arm(27);
-  s += `${q(10,3,12,9,"#f2c9a0")}${q(10,11,12,1,"#d9ac84")}${q(11,7,3,2,"#fff")}${q(12,7,2,2,"#16161e")}${q(18,7,3,2,"#fff")}${q(18,7,2,2,"#16161e")}${q(11,9,2,1,"#f09090")}${q(19,9,2,1,"#f09090")}${q(15,8,3,2,"#f08a8a")}`;
-  if (D.glasses) s += `${q(10,6,6,4,"#111")}${q(17,6,6,4,"#111")}${q(15,7,2,1,"#111")}${q(11,7,2,1,"#4a5a7a")}${q(18,7,2,1,"#4a5a7a")}`;   // occhiali da sole
-  s += `${q(9,9,14,2,D.B)}${q(8,11,16,4,D.B)}${q(9,15,14,2,D.B)}${q(11,17,10,1,D.Bd)}${q(12,13,8,1,D.Bd)}${q(13,12,6,1,"#c0392b")}`;       // barba e baffi
-  s += `${q(10,2,12,2,D.Hc)}${q(11,1,10,1,D.Hc)}${q(13,0,6,1,D.Hc)}${q(20,0,4,3,D.Hd)}${q(23,1,4,4,D.pom)}${q(9,3,14,2,W)}${q(10,4,12,1,Wd)}`;   // cappello a tema
-  return `<svg class="char" viewBox="0 0 120 104" shape-rendering="crispEdges">${s}</svg>`;
+function santaSVG() {   // Dispatcher: grande, tondo, barba; vestito a tema con la stagione (stile vettoriale liscio)
+  const D = dsp(), P = "s" + (++_gid) + "_", R = D.R, W = D.Wt, Wd = D.Wd;
+  const defs = gradDef(P + "r", R, 1.25, .72) + gradDefX(P + "rx", R, 1.2, .72) + gradDef(P + "b", D.B, 1.06, .8) + gradDef(P + "sk", "#f2c9a0", 1.06, .86) + gradDef(P + "h", D.Hc, 1.25, .75) + gradDef(P + "w", W, 1.05, .82);
+  let s = `<ellipse cx="60" cy="99" rx="36" ry="5" fill="#000" opacity=".18"/>`;
+  s += `<path d="M30 92 Q38 88 48 92 L49 100 L28 100Z" fill="#1a1a22"/><path d="M72 92 Q82 88 90 92 L92 100 L71 100Z" fill="#1a1a22"/><path d="M30 94 Q39 91 48 94" stroke="#5a5a72" stroke-width="1.6" fill="none"/><path d="M72 94 Q81 91 90 94" stroke="#5a5a72" stroke-width="1.6" fill="none"/>`;
+  s += `<path d="M26 66 Q22 44 60 44 Q98 44 94 66 Q98 92 60 94 Q22 92 26 66Z" fill="url(#${P}r)"/><path d="M26 66 Q23 48 40 45 Q30 62 34 90 Q24 84 26 66Z" fill="#fff" opacity=".16"/><path d="M94 66 Q97 48 80 45 Q90 62 86 90 Q96 84 94 66Z" fill="#000" opacity=".2"/>`;
+  s += `<path d="M53 46 L67 46 L68 94 Q60 96 52 94Z" fill="url(#${P}w)"/><path d="M27 84 Q60 98 93 84 L93 91 Q60 104 27 91Z" fill="url(#${P}w)"/>`;
+  s += `<path d="M24 72 Q60 84 96 72 L96 80 Q60 92 24 80Z" fill="#1a1a22"/><rect x="52" y="72" width="16" height="12" rx="3" fill="#f4c542"/><rect x="56" y="75" width="8" height="6" rx="1.5" fill="#1a1a22"/>`;
+  const arm = (x, d) => `<g class="arm"><path d="M${x} 52 Q${x + d * 5} 50 ${x + d * 11} 58 L${x + d * 11} 78 Q${x + d * 5} 84 ${x - d * 1} 78Z" fill="url(#${P}rx)"/><path d="M${x - d} 74 Q${x + d * 5} 80 ${x + d * 11} 74 L${x + d * 11} 80 Q${x + d * 5} 86 ${x - d} 80Z" fill="url(#${P}w)"/><circle cx="${x + d * 5}" cy="83" r="6.2" fill="#1a1a22"/></g>`;
+  s += arm(24, -1) + arm(96, 1);
+  s += `<ellipse cx="60" cy="30" rx="21" ry="19" fill="url(#${P}sk)"/><ellipse cx="50" cy="32" rx="3.4" ry="4.4" fill="#16161e"/><ellipse cx="70" cy="32" rx="3.4" ry="4.4" fill="#16161e"/><circle cx="51.2" cy="30.4" r="1.4" fill="#fff"/><circle cx="71.2" cy="30.4" r="1.4" fill="#fff"/><ellipse cx="45" cy="38" rx="3.6" ry="2.4" fill="#f08080" opacity=".5"/><ellipse cx="75" cy="38" rx="3.6" ry="2.4" fill="#f08080" opacity=".5"/><ellipse cx="60" cy="36" rx="4.4" ry="3.6" fill="#f08a8a"/>`;
+  if (D.glasses) s += `<rect x="42" y="26" width="15" height="11" rx="4.5" fill="#111"/><rect x="63" y="26" width="15" height="11" rx="4.5" fill="#111"/><path d="M57 30 L63 30" stroke="#111" stroke-width="2.4"/><path d="M45 28.5 Q50 27 54 29" stroke="#6a7a9a" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M66 28.5 Q71 27 75 29" stroke="#6a7a9a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="M36 36 Q34 62 60 70 Q86 62 84 36 Q80 50 70 48 Q60 52 50 48 Q40 50 36 36Z" fill="url(#${P}b)"/><path d="M48 46 Q54 42 60 46 Q66 42 72 46 Q66 52 60 49 Q54 52 48 46Z" fill="${D.B}"/><path d="M50 46 Q55 43 60 47" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/><path d="M54 52 Q60 56 66 52" stroke="#c0392b" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="M37 18 Q38 2 62 2 Q86 4 82 18 Q60 10 37 18Z" fill="url(#${P}h)"/><path d="M74 6 Q96 10 92 36 Q88 22 78 14Z" fill="${D.Hd}"/><circle cx="92" cy="36" r="8" fill="${D.pom}"/><circle cx="89.5" cy="33.5" r="3" fill="#fff" opacity=".6"/><path d="M33 20 Q60 6 87 20 Q90 28 82 27 Q60 18 38 27 Q30 28 33 20Z" fill="url(#${P}w)"/><path d="M33 24 Q60 12 87 24" stroke="${Wd}" stroke-width="1.6" fill="none" opacity=".6"/>`;
+  return `<svg class="char" viewBox="0 0 120 104" overflow="visible"><defs>${defs}</defs>${s}</svg>`;
 }
 
-const LAPTOP = `<svg class="lt" width="62" height="44" viewBox="0 0 62 44" shape-rendering="crispEdges">
-  <rect x="8" y="2" width="46" height="30" fill="#2b2f45"/><rect class="scr" x="11" y="5" width="40" height="24"/>
-  <rect x="12" y="9" width="18" height="2" fill="#fff6"/><rect x="12" y="14" width="26" height="2" fill="#fff6"/><rect x="12" y="19" width="14" height="2" fill="#fff6"/>
-  <rect x="2" y="32" width="58" height="6" fill="#4b5170"/><rect x="24" y="33" width="14" height="2" fill="#2b2f45"/></svg>`;
 function treeSVG() {
   const lights = [[70,70,"#ff4d4d"],[110,62,"#ffd24a"],[50,110,"#4dd2ff"],[95,100,"#ff4d4d"],[135,112,"#ffd24a"],[35,150,"#ffd24a"],
                   [80,140,"#4dd2ff"],[120,150,"#ff4d4d"],[155,160,"#4dd2ff"],[60,185,"#ff4d4d"],[100,182,"#ffd24a"],[140,190,"#ff4d4d"],[85,40,"#4dd2ff"]];
@@ -570,8 +562,6 @@ function place() {
   if (!LAY || !order.length) return;
   const L = LAY, q = sel => office.querySelector(sel), S = SEASON;
   AS = Math.max(.42, Math.min(1, ISO.TW / 80)); office.style.setProperty("--as", AS);   // personaggi in scala con l'isola
-  office.style.setProperty("--ls", Math.max(.34, Math.min(.9, (L.box.w + L.box.d) * ISO.TW / 2 * .8 / 62)));   // portatile in scala con la scrivania
-  office.style.setProperty("--ht", (L.box.h * ISO.TH * 1.15 - 3) + "px");
   office.style.setProperty("--H", L.H + "px");
   const hz = L.horizon, fromBottom = L.H - hz;
   office.querySelectorAll(".mount, .hill").forEach((m, i) => { m.style.bottom = fromBottom + "px"; m.style.height = hz * (S === "winter" ? [.55, .42, .62][i] : .32 + (i % 2) * .1) + "px"; });
@@ -593,7 +583,6 @@ function place() {
   office.querySelectorAll(".fl").forEach(f => { f.style.left = (+f.dataset.x * L.W) + "px"; f.style.top = (hz + (+f.dataset.gy) * (L.H - hz - 6)) + "px"; });
   order.forEach((a, i) => {
     const e = els[a];
-    e.desk.style.left = L.deskX[i] + "px"; e.desk.style.top = (L.deskYs ? L.deskYs[i] : L.deskY) + "px"; e.desk.style.zIndex = Math.round(L.deskYs[i]);
     const g = q("#gifts-" + i); if (g) { g.style.left = L.home[i].x + "px"; g.style.top = (L.home[i].y + 8) + "px"; }
     const p = e.at === "desk" ? WORK(i) : HOME(i);        // riposiziona senza far camminare
     e.px = p.x; e.py = p.y + p.dy; e.goal = null; e.root.classList.remove("walking"); if (e.at === "home") e.root.classList.add("home");
@@ -608,17 +597,12 @@ function buildOffice(agents) {
   document.getElementById("title").textContent = S.title; document.title = S.title.replace("AGENT HQ", "Agent HQ");
   office.insertAdjacentHTML("beforeend", sceneHTML(SEASON));
   agents.forEach((a, i) => {
-    const m = META[a];
-    office.insertAdjacentHTML("beforeend", pile(i) +
-      `<div class="desk" id="desk-${a}" style="--c:${m.color}"><div class="top"></div>${LAPTOP}<div class="lbl">${m.label}</div></div>`);
-  });
-  agents.forEach((a, i) => {
     const m = META[a], d = document.createElement("div");
     d.className = "agent home idle"; d.style.setProperty("--c", m.color);
     d.innerHTML = `<div class="bubble">${S.idle}</div><div class="sprite"><div class="stormcloud">${[0,1,2,3,4].map(k=>`<i style="left:${8+k*14}px;animation-delay:${-k*.15}s"></i>`).join("")}</div>${charSVG(m, S.hat, a)}<div class="gift-hand"></div><div class="steam"><b>💢</b>${[0,1,2,3].map(k=>`<i style="left:${-16+k*9}px;--dx:${(k-1.5)*7}px;animation-delay:${-k*.25}s"></i>`).join("")}</div><div class="tears">${[0,1,2,3,4,5].map(k=>`<i style="left:${(k%2?44:17)+(k%3)*2}px;top:48px;animation-delay:${-k*.13}s"></i>`).join("")}</div></div>
       <div class="name" style="color:${m.color}">${m.label}</div><div class="badge">${S.at}</div>`;
     office.appendChild(d);
-    els[a] = { root: d, bubble: d.querySelector(".bubble"), badge: d.querySelector(".badge"), desk: document.getElementById("desk-" + a), at: "home", walkT: 0, x: 0, i };
+    els[a] = { root: d, bubble: d.querySelector(".bubble"), badge: d.querySelector(".badge"), at: "home", walkT: 0, x: 0, i };
   });
   const santa = document.createElement("div"); santa.className = "santa"; santa.id = "santa";
   santa.innerHTML = `<div class="bubble" id="santa-bubble"></div><div class="sprite">${santaSVG()}</div><div class="name">${dsp().name}</div><div class="badge">dispatcher</div>`;
@@ -688,7 +672,6 @@ function applyState(st) {
     const s = st[a], busy = s.status === "working" || s.status === "waiting";
     if (busy) moveTo(a, "desk");
     else if (e.at === "desk") moveTo(a, "home");   // gli agenti fermi possono girovagare: non riportarli a casa se stanno già vagando
-    e.desk.classList.toggle("on", s.status === "working" && e.at === "desk");
     ["idle", "working", "waiting"].forEach(c => e.root.classList.toggle(c, s.status === c));
     e.root.classList.toggle("off", available[a] === false);
     const mood = s.mood || "";
@@ -1075,8 +1058,8 @@ function paintStop(st) { stopBtn.classList.toggle("show", Object.values(st).some
 // PC: Invio invia (Maiusc+Invio = a capo). Telefono: Invio va a capo, si invia col tasto ➤
 const touch = matchMedia("(pointer: coarse)").matches;
 ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !touch) { e.preventDefault(); send(); } });
-// ===== MONDO ISOMETRICO: isola fluttuante con luce, ambiente e fisica (canvas a mezza risoluzione = look pixel art) =====
-const ISO = { cv: null, cx: null, c2: null, x2: null, W: 0, H: 0, N: 10, TW: 80, TH: 40, ox: 0, oy: 0, zt: .9, t: 0, last: 0, balls: [], parts: [], crit: [], props: [], obst: [], gust: 0, season: "", ag: [], rainUntil: 0, nextRain: 22, rip: [], clouds: [], rocks: [], flies: [], sx: 1 };
+// ===== MONDO ISOMETRICO: isola fluttuante con luce, ambiente e fisica =====
+const ISO = { cv: null, cx: null, W: 0, H: 0, N: 10, TW: 80, TH: 40, ox: 0, oy: 0, zt: .9, t: 0, last: 0, balls: [], parts: [], crit: [], props: [], obst: [], gust: 0, wind: 0, drawList: [], desks: [], season: "", ag: [], rainUntil: 0, nextRain: 22, rip: [], clouds: [], rocks: [], flies: [], sx: 1 };
 const RND = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 const hsh = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1145,7 +1128,7 @@ function applyWorld() {                                                   // rim
     const sp = worldSpot(it, taken); if (!sp) return; taken.push(sp);
     const seed = it.seed | 0, pr = { gx: sp[0], gy: sp[1], kind: it.kind, w: 1, id: it.id, c: W_COLS[seed % 5], c2: (seed >> 3) & 1, ph: (seed % 628) / 100 };
     if (!KNOWN.has(it.id)) pr.born = I.t || 0;
-    I.props.push(pr); I.obst.push({ x: sp[0], y: sp[1], r: KIND_R[it.kind] || .3, w: 1 });
+    prepareTree(pr); I.props.push(pr); I.obst.push({ x: sp[0], y: sp[1], r: KIND_R[it.kind] || .3, w: 1 });
   });
   (WORLD.items || []).forEach(it => KNOWN.add(it.id));
   I.worldKey = worldKey();
@@ -1209,10 +1192,194 @@ function drawRugs(c) {                                                    // tap
   });
 }
 
+function makeDesk(agent, i) {
+  const d = LAY.desks[i], B = LAY.box, { TW, TH, scale } = ISO;
+  const height = B.h * TH * 1.15;
+  const width = Math.ceil((B.w + B.d) * TW / 2) + 32;
+  const spriteHeight = Math.ceil(height + (B.w + B.d) * TH / 2) + 40;
+  const left = width / 2, top = 24 + height + (B.w + B.d) * TH / 4;
+  const sprite = document.createElement("canvas");
+  sprite.width = Math.ceil(width * scale); sprite.height = Math.ceil(spriteHeight * scale);
+  const c = sprite.getContext("2d");
+  c.scale(scale, scale);
+  const pr = (gx, gy, z = 0) => [left + (gx - gy) * TW / 2, top + (gx + gy) * TH / 2 - z * TH * 1.15];
+  const wood = SEASON === "summer" ? ["#d9b685", "#ad825b", "#896344"] : ["#b48761", "#936848", "#724c37"];
+  box(c, -B.w / 2, -B.d / 2, B.w, B.d, B.h, wood, pr);
+  poly(c, [pr(-B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h - .06), pr(-B.w / 2, B.d / 2, B.h - .06)], "#ffe2b54d");
+  deskDecos(c, pr, B, agent, i);
+  return { ...d, kind: "desk", agent, sprite, left, top, height,
+    shadowWidth: width * .48, shadowHeight: (B.w + B.d) * TH * .28,
+    laptopScale: clamp((B.w + B.d) * TW * .4 / 62, .34, .9) };
+}
+
+function drawDesk(c, d, t) {
+  const working = lastState && lastState[d.agent]?.status === "working";
+  const color = META[d.agent].color;
+  if (working) glow(c, d.x, d.y - 8, 70, color, .3);
+  c.drawImage(d.sprite, d.x - d.left, d.y - d.top, d.sprite.width / ISO.scale, d.sprite.height / ISO.scale);
+  c.save();
+  c.translate(d.x, d.y - d.height + 3);
+  c.scale(d.laptopScale, d.laptopScale);
+  c.fillStyle = "#293444"; c.fillRect(-23, -42, 46, 30);
+  c.fillStyle = working && Math.sin(t * 7) > -.5 ? color : "#142337"; c.fillRect(-20, -39, 40, 24);
+  c.fillStyle = "#ffffff65"; c.fillRect(-17, -35, 18, 2); c.fillRect(-17, -30, 26, 2); c.fillRect(-17, -25, 14, 2);
+  c.fillStyle = "#555e70"; c.fillRect(-29, -12, 58, 6);
+  c.fillStyle = "#293444"; c.fillRect(-7, -11, 14, 2);
+  c.restore();
+}
+
+// Sort by the projected ground contact, then by screen x for equal depths.
+function compareDepth(a, b) {
+  const ax = a.gx ?? a.x, ay = a.gy ?? a.y;
+  const bx = b.gx ?? b.x, by = b.gy ?? b.y;
+  return (ax + ay) - (bx + by) || (ax - ay) - (bx - by);
+}
+
+function softShadow(c, x, y, rx, ry) {
+  if (!ISO.shadow) {
+    const sprite = ISO.shadow = document.createElement("canvas");
+    sprite.width = sprite.height = 64;
+    const ctx = sprite.getContext("2d");
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, "#25203252");
+    gradient.addColorStop(.55, "#25203231");
+    gradient.addColorStop(1, "#25203200");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  c.drawImage(ISO.shadow, x - rx * .84, y - ry * .82, rx * 2, ry * 2);
+}
+
+const TREE_CLUSTERS = [
+  [-26, 61, 19, .81], [24, 64, 21, .86], [1, 84, 25, .92],
+  [-21, 78, 20, .87], [22, 79, 19, .83], [-33, 54, 15, .81],
+  [32, 54, 15, .86], [2, 60, 23, .86], [-7, 75, 19, .87]
+];
+const TREE_PALETTES = {
+  ctree: ["#a95878", "#d580a1", "#e7a4be", "#f3bbce"],
+  atree: ["#994729", "#be6337", "#d87d43", "#e9a658"],
+  gold: ["#a45e33", "#c8833d", "#e2a04b", "#f0bf68"]
+};
+const PINE_LEVELS = [[16, 25, 42], [36, 21, 39], [55, 17, 36], [72, 12, 33]];
+const ORNAMENT_COLORS = ["#ee887b", "#f7d27a", "#8fd8ed", "#eda9cd"];
+
+function prepareTree(p) {
+  const kind = p.kind;
+  if (kind !== "pine" && kind !== "xtree" && kind !== "palm" && kind !== "ctree" && kind !== "atree") return;
+  const r = RND(Math.round(p.gx * 3721 + p.gy * 9211));
+  p.tree = { bend: 0, speed: 0, phase: r() * 6.28, stiffness: 11 + r() * 11,
+    width: .87 + r() * .25, height: (.88 + r() * .22) * (p.small ? .75 : 1),
+    lean: kind === "palm" ? 9 + r() * 9 : (r() - .5) * 9 };
+  if (kind === "atree" || kind === "ctree") {
+    const palette = TREE_PALETTES[p.cols ? "gold" : kind];
+    p.tree.clusters = TREE_CLUSTERS.map(([x, h, radius, aspect], i) => ({
+      x: x + (r() - .5) * 8, h: h + (r() - .5) * 9,
+      radius: radius * (.86 + r() * .24), aspect, color: palette[i % 4],
+      light: shade(palette[i % 4], 1.13), dark: shade(palette[i % 4], .84)
+    }));
+  }
+}
+
+function stepWind(dt, t) {
+  const gust = Math.max(0, Math.sin(t * .34 - 1.2));
+  ISO.wind = .38 * Math.sin(t * 1.06) + .23 * Math.sin(t * 1.83 + .8)
+    + 1.25 * gust ** 6 * Math.sin(t * .19 + .9) + ISO.gust;
+  for (const p of ISO.props) {
+    const tree = p.tree;
+    if (!tree) continue;
+    const target = 7 * ISO.wind + 1.45 * Math.sin(t * 1.7 + tree.phase);
+    tree.speed += ((target - tree.bend) * tree.stiffness - tree.speed * 5.5) * dt;
+    tree.bend += tree.speed * dt;
+  }
+}
+
+function branch(c, x, y, tip, height, baseWidth, tipWidth) {
+  c.beginPath();
+  c.moveTo(x - baseWidth, y);
+  c.quadraticCurveTo(x - baseWidth, y - height * .54, tip - tipWidth, y - height);
+  c.lineTo(tip + tipWidth, y - height);
+  c.quadraticCurveTo(x + baseWidth, y - height * .54, x + baseWidth, y);
+  c.closePath();
+  c.fill();
+}
+
+function drawTree(c, p, x, y, scale, t) {
+  const tree = p.tree, kind = p.kind, pine = kind === "pine" || kind === "xtree", palm = kind === "palm";
+  softShadow(c, x, y, (pine ? 23 : 36) * scale * tree.width, 11 * scale);
+  c.save();
+  const size = kind === "pine" ? .69 : 1;
+  c.translate(x, y);
+  c.scale(scale * tree.width * size, scale * tree.height * size);
+  const height = palm ? 83 : pine ? 77 : 70;
+  const bend = tree.lean + tree.bend, foot = pine ? 4.5 : 6.5;
+  c.fillStyle = "#6e4639";
+  branch(c, 0, 0, bend, height, foot, 1.2);
+  c.fillStyle = "#a57555";
+  branch(c, -foot * .45, -.5, bend - .7, height, foot * .35, .55);
+
+  if (pine) {
+    for (let i = 0; i < PINE_LEVELS.length; i++) {
+      const [h, w, rise] = PINE_LEVELS[i], base = bend * (h / height) ** 2;
+      const tip = bend * ((h + rise) / height) ** 2;
+      c.fillStyle = i % 2 ? "#316455" : "#254f49";
+      c.beginPath(); c.moveTo(tip, -h - rise);
+      c.quadraticCurveTo(tip + w * .27, -h - 12, base + w, -h);
+      c.quadraticCurveTo(base + w * .43, -h + 9, base - w, -h + 1);
+      c.quadraticCurveTo(tip - w * .32, -h - 12, tip, -h - rise); c.fill();
+      c.fillStyle = i % 2 ? "#dbecef" : "#c8dfe5";
+      c.beginPath(); c.moveTo(tip, -h - rise);
+      c.quadraticCurveTo(tip + w * .16, -h - 21, base + w * .58, -h - 7);
+      c.quadraticCurveTo(base - w * .02, -h - 2, base - w * .65, -h - 9);
+      c.quadraticCurveTo(tip - w * .24, -h - 22, tip, -h - rise); c.fill();
+    }
+    if (kind === "xtree") {
+      for (let i = 0; i < 13; i++) {
+        const h = 16 + hsh(i, 8) * 78, spread = 48 - h * .38;
+        const lx = bend * (h / height) ** 2 + (hsh(i, 7) - .5) * spread;
+        c.globalAlpha = .78 + .22 * Math.sin(t * 3 + i * 1.7);
+        ell(c, lx, -h, 2.2, 2.3, ORNAMENT_COLORS[i % 4]);
+      }
+      c.globalAlpha = 1;
+      const top = bend * (105 / height) ** 2;
+      c.fillStyle = "#ffe49a"; c.beginPath(); c.moveTo(top, -115); c.lineTo(top + 6, -107);
+      c.lineTo(top, -99); c.lineTo(top - 6, -107); c.closePath(); c.fill();
+    }
+  } else if (palm) {
+    for (let i = 0; i < 7; i++) {
+      const a = i * .898 + tree.phase;
+      const dx = Math.cos(a) * (34 + 8 * Math.sin(i * 2.1));
+      const dy = 9 + Math.sin(a) * 23;
+      const tip = bend + dx + tree.bend * .67 + Math.sin(t * 2.2 + i + tree.phase) * 2;
+      c.fillStyle = i % 2 ? "#397c56" : "#28604c";
+      c.beginPath(); c.moveTo(bend, -height);
+      c.quadraticCurveTo(bend + dx * .54, -height - 29 + dy * .4, tip, -height + dy);
+      c.quadraticCurveTo(bend + dx * .55, -height - 2 + dy * .4, bend, -height); c.fill();
+      c.strokeStyle = "#aac78285"; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(bend, -height);
+      c.quadraticCurveTo(bend + dx * .55, -height - 15 + dy * .4, tip, -height + dy); c.stroke();
+    }
+    ell(c, bend + 2, -height + 3, 5, 4, "#865b38");
+  } else {
+    c.fillStyle = "#80503d";
+    branch(c, bend * .18, -28, -24 + bend * .79, 35, 3.4, 1);
+    branch(c, bend * .35, -39, 26 + bend * .9, 29, 3, .9);
+    for (const leaf of tree.clusters) {
+      const flex = (leaf.h / height) ** 2;
+      const lx = leaf.x + bend * flex + Math.sin(t * 2.1 + tree.phase + leaf.x * .09) * flex;
+      const ly = -leaf.h, r = leaf.radius, ry = r * leaf.aspect;
+      ell(c, lx, ly + 1.6, r, ry, leaf.dark);
+      ell(c, lx - 1, ly - 1, r * .97, ry * .9, leaf.color);
+      ell(c, lx - r * .18, ly - ry * .25, r * .69, ry * .57, leaf.light);
+    }
+  }
+  c.restore();
+}
+
+
 function isoBuild() {                                      // cose fisse della stagione: ostacoli, oggetti, animaletti, nuvole
   const I = ISO, N = I.N, r = RND(5 + Math.round(I.TW)), S = SEASON, P = I.portrait, f = (u, ds, pu, pds) => P ? WP(pu, pds) : WP(u, ds);
   I.obst = []; I.props = []; I.crit = []; I.balls = []; I.parts = []; I.rip = []; I.rainUntil = 0; I.nextRain = 20;
-  const add = (gx, gy, kind, o = {}) => { I.props.push({ gx, gy, kind, ...o }); if (o.r) I.obst.push({ x: gx, y: gy, r: o.r }); };
+  const add = (gx, gy, kind, o = {}) => { const p = { gx, gy, kind, ...o }; prepareTree(p); I.props.push(p); if (o.r) I.obst.push({ x: gx, y: gy, r: o.r }); };
   const tr = LAY && LAY.tree ? [LAY.tree.gx, LAY.tree.gy] : WP(-8, 0);
   I.pond = null; const nearPond = () => false;
   const trp = P ? [LAY.tree.gx, LAY.tree.gy] : tr, rt = P ? WP(4.4, 5.2) : WP(7.2, 2.6);
@@ -1233,17 +1400,7 @@ function isoBuild() {                                      // cose fisse della s
   I.clFar = mk(6, .45, .75, I.H * .08, I.H * .42, 2, 4, .6); I.clMid = mk(5, .85, 1.25, I.H * .14, I.H * .52, 5, 9, .92);
   I.clSea = mk(10, 1.7, 2.6, I.H * .93, I.H * 1.03, 3, 6, 1);
   I.clFront = mk(3, 1.4, 2, I.oy + 5.6 * I.TW, I.oy + 6.5 * I.TW, 9, 15, .96);
-  if (LAY && LAY.desks && LAY.box) order.forEach((a, i) => {            // una scrivania = un elemento con il suo canvas e la sua profondita'
-    const el = els[a] && els[a].desk; if (!el) return;
-    let cv = el.querySelector(".dcv"); if (!cv) { cv = document.createElement("canvas"); cv.className = "dcv"; el.prepend(cv); }
-    const B = LAY.box, TW = I.TW, TH = I.TH, hh = B.h * TH * 1.15, cw = Math.ceil((B.w + B.d) * TW / 2) + 14, chh = Math.ceil(hh + (B.w + B.d) * TH / 2) + 14, cx = cw / 2, cy = 7 + hh + (B.w + B.d) * TH / 4;
-    cv.width = Math.ceil(cw / 2); cv.height = Math.ceil(chh / 2); cv.style.width = cw + "px"; cv.style.height = chh + "px"; cv.style.left = -cx + "px"; cv.style.top = -cy + "px";
-    const c = cv.getContext("2d"); c.setTransform(.5, 0, 0, .5, 0, 0); c.clearRect(0, 0, cw, chh);
-    const pr = (gx, gy, z = 0) => [cx + (gx - gy) * TW / 2, cy + (gx + gy) * TH / 2 - z * TH * 1.15];
-    box(c, -B.w / 2, -B.d / 2, B.w, B.d, B.h, SEASON === "summer" ? ["#d9b073", "#b78d52", "#98733c"] : ["#a47a52", "#85603a", "#6a4a2a"], pr);
-    poly(c, [pr(-B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h - .07), pr(-B.w / 2, B.d / 2, B.h - .07)], "rgba(0,0,0,.18)");   // bordo del piano
-    deskDecos(c, pr, B, a, i);
-  });
+  I.desks = LAY && LAY.desks && LAY.box ? order.map(makeDesk) : [];
   I.isl = [[.07, .3, .9], [.92, .2, .7], [.14, .66, .6], [.9, .6, 1]].map(([fx, fy, s]) => ({ x: fx * I.W, y: fy * I.H, s, ph: r() * 6 }));
   I.flies = Array.from({ length: 12 }, () => ({ x: 1 + r() * (N - 2), y: 1 + r() * (N - 2), z: .6 + r() * 1.5, a: r() * 6.3, ph: r() * 6.3 }));
 }
@@ -1253,11 +1410,16 @@ function isoResize() {
   const cv = ISO.cv; if (!cv) return;
   const W = office.clientWidth, H = office.clientHeight; if (!W || !H) return;
   ISO.W = W; ISO.H = H; ISO.season = SEASON; ISO.portrait = W / H < 1.1;
-  for (const c of [cv, ISO.c2]) { c.width = Math.round(W / 2); c.height = Math.round(H / 2); }
-  if (typeof LAY !== "undefined") { /* il layout viene da computeLayout */ }
+  const scale = ISO.scale = Math.min(1.5, Math.max(1, devicePixelRatio || 1));
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
   isoBuild();
+  const terrain = ISO.terrain ||= document.createElement("canvas");
+  terrain.width = cv.width; terrain.height = cv.height;
+  const ground = terrain.getContext("2d");
+  ground.scale(scale, scale);
+  drawIsland(ground, TH_[SEASON], ISO.t);
 }
-// ---- primitive di disegno (coordinate in px virtuali, il canvas e' a meta' risoluzione)
+// ---- Drawing primitives in CSS pixels
 const poly = (c, pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
 const ell = (c, x, y, rx, ry, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.2832); c.fill(); };
 function box(c, gx, gy, w, d, h, col, proj) {              // parallelepipedo isometrico [alto, sinistra, destra]
@@ -1337,45 +1499,33 @@ function drawIsland(c, S, t) {
   poly(c, [L0, B0, lerp(B0, B1, .22), lerp(L0, L1, .22)], S.lip); poly(c, [B0, R0, lerp(R0, R1, .22), lerp(B0, B1, .22)], shade(S.lip, .86));
   const pond = ISO.pond;
   for (let gx = 0; gx < N; gx++) for (let gy = 0; gy < N; gy++) {
-    let col = shade(S.g[(gx + gy) & 1], .95 + hsh(gx, gy) * .1), wat = false;
+    let col = shade(S.g[(gx + gy) & 1], .98 + hsh(gx, gy) * .04), wat = false;
     if (pond) { const dx = gx + .5 - pond.gx, dy = gy + .5 - pond.gy; if ((dx * dx + dy * dy) / pond.r2 < 1) { wat = true; col = shade(S.water[(gx + gy) & 1], .92 + .1 * Math.sin(t * 1.7 + gx * 1.3 + gy * .9)); } }
     const a = PX(gx, gy), b = PX(gx + 1, gy), d = PX(gx + 1, gy + 1), e = PX(gx, gy + 1);
     poly(c, [a, b, d, e], col);
-    if (!wat) { const cxm = (a[0] + d[0]) / 2, cym = (a[1] + d[1]) / 2; for (let k = 0; k < 3; k++) { c.fillStyle = k ? shade(col, .9) : rgba(S.spk, .8); c.fillRect(cxm + (hsh(gx, gy, k) - .5) * ISO.TW * .6, cym + (hsh(gx, gy, k + 9) - .5) * ISO.TH * .55, 2, 2); } }
+    if (!wat) { const cxm = (a[0] + d[0]) / 2, cym = (a[1] + d[1]) / 2; for (let k = 0; k < 2; k++) { c.fillStyle = k ? shade(col, .95) : rgba(S.spk, .42); c.fillRect(cxm + (hsh(gx, gy, k) - .5) * ISO.TW * .6, cym + (hsh(gx, gy, k + 9) - .5) * ISO.TH * .55, 2, 2); } }
     else if (hsh(gx, gy, Math.floor(t * 1.5)) < .12) { const cxm = (a[0] + d[0]) / 2, cym = (a[1] + d[1]) / 2; c.fillStyle = "rgba(255,255,255,.8)"; c.fillRect(cxm + (hsh(gx, gy, 4) - .5) * 30, cym, 4, 2); }
   }
 }
 function drawProp(c, p, S, t) {
-  const [sx, sy] = PX(p.gx, p.gy), s = ISO.TW / 80, k = p.kind;
-  const shadow = (rx) => ell(c, sx + 3 * s, sy + 2 * s, rx * s, rx * .45 * s, "rgba(0,0,0,.22)");
+  const sx = ISO.ox + (p.gx - p.gy) * ISO.TW / 2;
+  const sy = ISO.oy + (p.gx + p.gy) * ISO.TH / 2;
+  const s = ISO.TW / 80, k = p.kind;
+  if (p.tree) { drawTree(c, p, sx, sy, s, t); return; }
+  const shadow = (rx) => softShadow(c, sx, sy, rx * s, rx * .44 * s);
   if (drawProp2(c, p, S, t, sx, sy, s, shadow)) return;
-  if (k === "xtree") {
-    c.save(); c.translate(sx, sy); c.scale(1.25, 1.25); c.translate(-sx, -sy); shadow(30); c.fillStyle = "#6b4423"; c.fillRect(sx - 4 * s, sy - 12 * s, 8 * s, 12 * s);
-    [[50, 16, 1], [42, 38, 1], [32, 58, 1], [22, 76, 1]].forEach(([w, y, _], i) => { poly(c, [[sx - w * s / 2, sy - y * s], [sx + w * s / 2, sy - y * s], [sx, sy - (y + 30) * s]], i % 2 ? "#1f7a3c" : "#2a9150"); poly(c, [[sx, sy - (y + 30) * s], [sx + w * s * .22, sy - (y + 18) * s], [sx - w * s * .22, sy - (y + 18) * s]], "#f4f8ff"); });
-    for (let i = 0; i < 14; i++) { const a = hsh(i, 7), y = 20 + hsh(i, 8) * 72, w = 40 - y * .36, lx = sx + (a - .5) * w * s, ly = sy - y * s, on = Math.sin(t * 3 + i * 1.7) > -.3, col = ["#ff4d4d", "#ffd24a", "#4dd2ff", "#ff7ac8", "#6aff9a"][i % 5]; if (on) { c.fillStyle = col; c.fillRect(lx - 2, ly - 2, 4, 4); glow(c, lx, ly, 22 * s, col, .5); } }
-    poly(c, [[sx, sy - 104 * s], [sx + 5 * s, sy - 98 * s], [sx, sy - 92 * s], [sx - 5 * s, sy - 98 * s]], "#ffe27a"); glow(c, sx, sy - 98 * s, 30 * s, "#ffe27a", .6); c.restore();
-  } else if (k === "igloo") {
+  if (k === "igloo") {
     shadow(44); c.fillStyle = "#e8f0ff"; c.beginPath(); c.ellipse(sx, sy - 6 * s, 38 * s, 34 * s, 0, Math.PI, 0); c.fill(); ell(c, sx, sy - 5 * s, 38 * s, 12 * s, "#dbe6fa");
     c.strokeStyle = "#a9bde0"; c.lineWidth = 2; for (let i = 1; i < 4; i++) { c.beginPath(); c.ellipse(sx, sy - 6 * s, 38 * s, i * 9 * s, 0, Math.PI, 0); c.stroke(); }
     c.beginPath(); c.ellipse(sx + 6 * s, sy - 6 * s, 12 * s, 14 * s, 0, Math.PI, 0); c.fillStyle = "#1c2850"; c.fill(); glow(c, sx + 6 * s, sy - 8 * s, 26 * s, "#ffb060", .45);
   } else if (k === "snowman") {
     shadow(16); [[0, 8, 14], [0, 26, 10.5], [0, 40, 7.5]].forEach(([dx, y, rr]) => { ell(c, sx, sy - y * s, rr * s, rr * s, "#f4f8ff"); ell(c, sx + 3 * s, sy - y * s + 3 * s, rr * s * .7, rr * s * .7, "rgba(160,180,220,.35)"); });
     c.fillStyle = "#222"; c.fillRect(sx - 3 * s, sy - 43 * s, 2, 2); c.fillRect(sx + 2 * s, sy - 43 * s, 2, 2); poly(c, [[sx, sy - 40 * s], [sx + 9 * s, sy - 38 * s], [sx, sy - 37 * s]], "#ff8a2a"); c.fillStyle = "#e8333a"; c.fillRect(sx - 8 * s, sy - 33 * s, 16 * s, 4 * s); c.fillStyle = "#1a1a22"; c.fillRect(sx - 7 * s, sy - 54 * s, 14 * s, 9 * s); c.fillRect(sx - 10 * s, sy - 46 * s, 20 * s, 3 * s);
-  } else if (k === "pine") {
-    shadow(20); c.fillStyle = "#5a3a20"; c.fillRect(sx - 3 * s, sy - 8 * s, 6 * s, 8 * s); [[34, 8], [28, 26], [20, 42]].forEach(([w, y], i) => { poly(c, [[sx - w * s / 2, sy - y * s], [sx + w * s / 2, sy - y * s], [sx, sy - (y + 24) * s]], i ? "#1d6e38" : "#17582e"); poly(c, [[sx, sy - (y + 24) * s], [sx + w * s * .2, sy - (y + 14) * s], [sx - w * s * .2, sy - (y + 14) * s]], "#f4f8ff"); });
   } else if (k === "gift") { box(c, p.gx - .2, p.gy - .2, .4, .4, .35, shade3(p.c)); const t0 = PX(p.gx, p.gy, .35); c.fillStyle = "#ffe27a"; c.fillRect(t0[0] - 1, t0[1] - 5 * s, 3, 10 * s);
-  } else if (k === "atree" || k === "ctree") {
-    const sp = k === "ctree", sc = p.small ? .75 : 1; shadow(40 * sc); c.fillStyle = "#6b4423"; c.fillRect(sx - 6 * s * sc, sy - 46 * s * sc, 12 * s * sc, 46 * s * sc);
-    const cols = sp ? ["#ffb3d1", "#ff8fb8", "#ffd6e6", "#ff7aa8"] : p.cols ? ["#e8a02a", "#c8451e", "#f0c040", "#d9702a"] : ["#e8702a", "#c8451e", "#f0b030", "#b8360f"];
-    [[-26, -62, 22], [26, -60, 22], [0, -84, 26], [-14, -76, 24], [18, -78, 22], [-34, -48, 17], [34, -46, 17], [0, -56, 26]].forEach(([dx, dy, rr], i) => { const sw = Math.sin(t * 1.4 + i) * 1.2; ell(c, sx + dx * s * sc + sw, sy + dy * s * sc, rr * s * sc, rr * s * sc * .9, cols[i % 4]); ell(c, sx + dx * s * sc + sw - 5 * s, sy + dy * s * sc - 5 * s, rr * s * sc * .5, rr * s * sc * .4, shade(cols[i % 4], 1.18)); });
   } else if (k === "pumpkin") { shadow(16); [[-5, 0], [5, 0], [0, 0]].forEach(([dx], i) => ell(c, sx + dx * s, sy - 9 * s, (i == 2 ? 11 : 9) * s, 9 * s, i == 2 ? "#ff8a1e" : "#e8701a")); c.fillStyle = "#3a6a2a"; c.fillRect(sx - 1.5 * s, sy - 21 * s, 4 * s, 6 * s);
   } else if (k === "hay") { box(c, p.gx - .5, p.gy - .35, 1, .7, .5, ["#e8c34a", "#c9a232", "#a98524"]);
   } else if (k === "lamp") { shadow(10); c.fillStyle = "#2a2230"; c.fillRect(sx - 2 * s, sy - 50 * s, 4 * s, 50 * s); ell(c, sx, sy - 54 * s, 6 * s, 6 * s, "#ffd27a"); glow(c, sx, sy - 54 * s, 70 * s, "#ffb050", .55 + .1 * Math.sin(t * 7 + p.gx));
   } else if (k === "fence") { box(c, p.gx - .05, p.gy - .05, .1, .1, .6, ["#a47a48", "#84602f", "#6a4c24"]); box(c, p.gx - .5, p.gy - .03, 1, .06, .1, ["#b48a56", "#94703a", "#7a5a2c"]);
-  } else if (k === "palm") {
-    shadow(34); for (let j = 0; j < 9; j++) { const x = sx + j * 1.6 * s + Math.sin(t * 1.2) * j * .3, y = sy - j * 9 * s; c.fillStyle = j % 2 ? "#a8743a" : "#8f5e2c"; c.fillRect(x - 4 * s, y - 9 * s, 8 * s, 10 * s); }
-    const cx2 = sx + 14 * s, cy2 = sy - 86 * s; for (let f = 0; f < 6; f++) { const a = f * 1.047 + Math.sin(t * 1.5 + f) * .08, ex = cx2 + Math.cos(a) * 40 * s, ey = cy2 + Math.sin(a) * 18 * s + 12 * s; poly(c, [[cx2, cy2], [(cx2 + ex) / 2 + 2, (cy2 + ey) / 2 - 12 * s], [ex, ey], [(cx2 + ex) / 2 - 2, (cy2 + ey) / 2 - 2 * s]], f % 2 ? "#2fa84a" : "#238a3a"); }
-    ell(c, cx2, cy2 + 4 * s, 5 * s, 5 * s, "#6b4423");
   } else if (k === "umbrella") { shadow(28); c.fillStyle = "#e8e4d8"; c.fillRect(sx - 1.5 * s, sy - 58 * s, 3 * s, 58 * s); for (let i = 0; i < 6; i++) { const a0 = Math.PI + i * Math.PI / 6, a1 = a0 + Math.PI / 6; c.fillStyle = (i + (p.c2 ? 1 : 0)) % 2 ? "#e8333a" : "#ffffff"; c.beginPath(); c.moveTo(sx, sy - 58 * s); c.ellipse(sx, sy - 58 * s, 34 * s, 22 * s, 0, a0, a1); c.closePath(); c.fill(); }
   } else if (k === "castle") { box(c, p.gx - .45, p.gy - .45, .9, .9, .35, ["#f0d890", "#d4b870", "#b99c58"]); box(c, p.gx - .22, p.gy - .22, .44, .44, .7, ["#f0d890", "#d4b870", "#b99c58"]); poly(c, [[sx, sy - 46 * s], [sx + 5 * s, sy - 36 * s], [sx - 5 * s, sy - 36 * s]], "#e8333a");
   } else if (k === "board") { shadow(12); ell(c, sx, sy - 26 * s, 9 * s, 28 * s, p.c2 ? "#ff7a3a" : "#3ab0ff"); c.fillStyle = "#fff"; c.fillRect(sx - 1, sy - 50 * s, 3, 46 * s);
@@ -1464,19 +1614,33 @@ function stepParts(dt, t) {
 function isoFrame(ts) {
   requestAnimationFrame(isoFrame);
   if (ts < ISO.last) ISO.last = ts;
-  if (!ISO.cx || document.hidden || ts - ISO.last < 40) return;
-  const dt = Math.min(.1, (ts - ISO.last) / 1000); ISO.last = ts; ISO.t += dt; ISO.dt = dt; const t = ISO.t;
+  if (!ISO.cx || document.hidden || ts - ISO.last < 1000 / 60 - 1) return;
+  const dt = Math.min(.05, (ts - ISO.last) / 1000); ISO.last = ts; ISO.t += dt; ISO.dt = dt; const t = ISO.t;
   if (ISO.season !== SEASON || ISO.W !== office.clientWidth || ISO.H !== office.clientHeight) isoResize();
   if (!LAY || !LAY.deskYs) return;
-  const c = ISO.cx, c2 = ISO.x2, S = TH_[SEASON], W = ISO.W, H = ISO.H;
+  const c = ISO.cx, S = TH_[SEASON], W = ISO.W, H = ISO.H;
   ISO.ag = agentsNow(); ISO.crit.forEach(k => stepCrit(k, dt)); stepBalls(dt); spawnParts(dt, t); stepParts(dt, t);
-  [c, c2].forEach(x => { x.setTransform(.5, 0, 0, .5, 0, 0); x.clearRect(0, 0, W, H); });
+  c.setTransform(ISO.scale, 0, 0, ISO.scale, 0, 0); c.clearRect(0, 0, W, H);
   if (ISO.worldKey !== worldKey()) applyWorld();
-  drawSky(c, S, t); drawIsland(c, S, t); drawRugs(c); driftClouds(c, ISO.clFront, CLOUD_PAL[SEASON], dt);
-  ISO.ag.forEach(a => ell(c, a.sx + 4, a.sy - 3, 22, 8, "rgba(0,0,0,.3)"));                  // ombre degli personaggi
-  LAY.desks.forEach((d, i) => { const w = lastState && order[i] && lastState[order[i]] && lastState[order[i]].status === "working"; if (w) glow(c, d.x, d.y - 8, 70, META[order[i]].color, .4); });
-  const items = [...ISO.props.map(p => ({ d: p.gx + p.gy, f: () => drawPropBorn(c, p, S, t) })), ...ISO.crit.map(k => ({ d: k.x + k.y, f: () => drawCrit(c, k) })), ...ISO.balls.map(b => ({ d: b.x + b.y, f: () => drawBall(c, b, S) }))];
-  items.sort((a, b) => a.d - b.d).forEach(i => i.f());
+  drawSky(c, S, t); c.drawImage(ISO.terrain, 0, 0, W, H); drawRugs(c); driftClouds(c, ISO.clFront, CLOUD_PAL[SEASON], dt);
+  for (const a of ISO.ag) softShadow(c, a.sx, a.sy - 4, 22, 8);
+  const items = ISO.drawList;
+  items.length = 0;
+  stepWind(dt, t);
+  for (const p of ISO.props) items.push(p);
+  for (const d of ISO.desks) {
+    softShadow(c, d.x, d.y, d.shadowWidth, d.shadowHeight);
+    items.push(d);
+  }
+  for (const k of ISO.crit) items.push(k);
+  for (const b of ISO.balls) items.push(b);
+  items.sort(compareDepth);
+  for (const item of items) {
+    if (item.kind === "desk") drawDesk(c, item, t);
+    else if (item.kind) drawPropBorn(c, item, S, t);
+    else if (item.k) drawCrit(c, item);
+    else drawBall(c, item, S);
+  }
   ISO.rip.forEach(r => { const p = PX(r.x, r.y); c.strokeStyle = `rgba(190,225,255,${.7 - r.t * 1.4})`; c.lineWidth = 2; c.beginPath(); c.ellipse(p[0], p[1], r.t * 26, r.t * 12, 0, 0, 6.2832); c.stroke(); });
   for (const p of ISO.parts) { const q = PX(p.x, p.y, p.z); if (p.k === "rain") { c.strokeStyle = p.col; c.lineWidth = 2; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - 2, q[1] - 14); c.stroke(); } else { c.globalAlpha = clamp(p.life * 1.2, 0, 1); c.fillStyle = p.col; if (p.k === "leaf" || p.k === "petal") { c.fillRect(q[0], q[1], p.sz + 2, p.sz - (Math.sin(t * 5 + p.ph) > 0 ? 1 : 0)); } else c.fillRect(q[0], q[1], p.sz, p.sz); c.globalAlpha = 1; } }
   if (SEASON === "autumn" || SEASON === "spring") ISO.flies.forEach(f => { f.a += (Math.random() - .5) * 2 * dt * 3; f.x = clamp(f.x + Math.cos(f.a) * .5 * dt, .5, ISO.N - .5); f.y = clamp(f.y + Math.sin(f.a) * .5 * dt, .5, ISO.N - .5); const q = PX(f.x, f.y, f.z + Math.sin(t * 2 + f.ph) * .2), a = .5 + .5 * Math.sin(t * 4 + f.ph); if (SEASON === "autumn") { c.fillStyle = `rgba(255,230,120,${a})`; c.fillRect(q[0], q[1], 3, 3); glow(c, q[0], q[1], 16, "#ffe070", a * .5); } else { c.fillStyle = f.ph > 3 ? "#ff9ad0" : "#ffe070"; c.fillRect(q[0] - 3, q[1], 3, 2); c.fillRect(q[0] + 1, q[1] + (Math.sin(t * 12 + f.ph) > 0 ? 0 : 1), 3, 2); } });
@@ -1484,8 +1648,8 @@ function isoFrame(ts) {
   if (SEASON === "summer" || SEASON === "spring") { c.fillStyle = "rgba(255,255,220,.05)"; for (let k = 0; k < 3; k++) { const x0 = W * (.55 + k * .12) + Math.sin(t * .3 + k) * 20; poly(c, [[x0, 0], [x0 + 60, 0], [x0 - 200, H], [x0 - 260, H]], "rgba(255,255,220,.045)"); } }
 }
 function isoAttach() {
-  ISO.cv = document.getElementById("asc"); ISO.c2 = document.getElementById("asc2"); if (!ISO.cv) return;
-  ISO.cx = ISO.cv.getContext("2d"); ISO.x2 = ISO.c2.getContext("2d"); ISO.season = "";
+  ISO.cv = document.getElementById("asc"); if (!ISO.cv) return;
+  ISO.cx = ISO.cv.getContext("2d"); ISO.season = "";
   ISO.cv.onpointerdown = (e) => {                                    // tocco sul vuoto: palla nuova, folata di vento e coriandoli
     const b = ISO.cv.getBoundingClientRect(), sc = b.width / ISO.W, sx = (e.clientX - b.left) / sc, sy = (e.clientY - b.top) / sc, [gx, gy] = GX(sx, sy);
     if (gx > 0 && gy > 0 && gx < ISO.N && gy < ISO.N) addBall(gx, gy, 3);
@@ -1496,7 +1660,7 @@ function isoAttach() {
   isoResize();
 }
 new ResizeObserver(() => isoResize()).observe(office);
-sceneHTML = () => `<canvas id="asc"></canvas><canvas id="asc2"></canvas>`; pile = () => "";
+sceneHTML = () => `<canvas id="asc"></canvas>`; pile = () => "";
 const _buildOffice = buildOffice; buildOffice = function (a) { _buildOffice(a); isoAttach(); };
 requestAnimationFrame(isoFrame);
 
