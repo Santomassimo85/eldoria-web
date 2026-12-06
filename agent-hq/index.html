@@ -46,7 +46,9 @@
 
   /* ================= SCENA NORTH POLE ================= */
   #main { position: fixed; inset: 0; }
-  #scrollwrap { position: absolute; inset: 0; overflow: hidden; }
+  #scrollwrap { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #scrollwrap::-webkit-scrollbar { display: none; }
+  #scrollsizer { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; visibility: hidden; }
   #asc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; display: block; }
   #office[class*="s-"] { background: #05081a !important; }
   #office .snowfall, #office .stars { display: none !important; }
@@ -355,7 +357,7 @@
 <div id="worldpanel"></div>
 <div id="histpanel"></div>
 <div id="main">
-  <div id="scrollwrap"><div id="office"></div></div>
+  <div id="scrollwrap"><div id="scrollsizer"></div><div id="office"></div></div>
   <div id="usagepanel"><h4><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg> Remaining usage</h4><div id="usagerows"></div><button id="usagerefresh" class="tb" style="width:100%;margin-top:8px"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-3a8 8 0 0 1 13-4l2 3M4 16l2 3a8 8 0 0 0 13-4"/></svg><span>Refresh usage</span></button><p>Read from each CLI (/usage). Claude uses it to decide who gets a task; it refreshes every 15 min. An agent with no credit rests 3h.</p></div>
 <div id="chats">
   <div id="termwrap" class="cbub"><div id="termhead"><span class="cico"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z"/></svg></span><span id="termlast">Your chat with the agents</span><span id="termarrow">▲</span></div><div id="terminal"></div></div>
@@ -381,6 +383,7 @@ const META = {
 let LAY = null;
 let WORLD = { island: 0, items: [], desk: {}, log: [], settings: {}, caps: {} };      // costruzioni persistenti degli agenti (le scrive il server)
 const KNOWN = new Set();                                              // id gia' visti: i nuovi "spuntano" con un'animazione
+const worldBorder = () => WORLD.border_tiles ?? 3;
 const worldN = () => 10 + 2 * ((WORLD && WORLD.island) | 0);          // lato dell'isola: cresce quando gli agenti la allargano
 function computeLayout(W, H, portrait) { return isoLayout(W, H, portrait); }
 let AS = 1; const FOOT = 37;                                   // dal punto di ancoraggio dell'agente (sotto il nome) ai suoi piedi
@@ -484,14 +487,22 @@ let available = {}, order = [];
 // la scena e' disegnata a 1000x470 e si adatta a qualsiasi schermo (telefono compreso)
 const wrap = document.getElementById("scrollwrap");
 let FK = 1;
+const K_MIN = .78, TW_MIN = 64;                              // sul telefono la mappa NON si rimpicciolisce: resta com'e' sul PC e si scorre (trascinando)
+let _centered = false;
 function fit() {
-  const w = wrap.clientWidth, h = wrap.clientHeight;
-  const portrait = w / h < 1.1;
-  const k = portrait ? Math.min(w / 640, h / 720, 1.3) : Math.min(w / 960, h / 460, 1.25);
-  const W = w / k, H = h / k; FK = k;
+  const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+  const k = Math.max(Math.min(w / 960, h / 460, 1.25), K_MIN);
+  let W = w / k, H = h / k; FK = k;
+  LAY = computeLayout(W, H, false);
+  for (let i = 0; i < 6 && ISO.TW < TW_MIN - .5; i++) {          // isola piu' grande dello schermo: si allarga la mappa (e si scorre) invece di rimpicciolire tutto
+    const side = ISO.max - ISO.min, widthLimited = Math.abs(ISO.TW - W * .99 / side) < .6;
+    if (widthLimited) W *= TW_MIN / ISO.TW; else H *= TW_MIN / ISO.TW;
+    LAY = computeLayout(W, H, false);
+  }
   office.style.width = W + "px"; office.style.height = H + "px"; office.style.transform = `scale(${k})`;
+  const sz = document.getElementById("scrollsizer"); sz.style.width = Math.ceil(W * k) + "px"; sz.style.height = Math.ceil(H * k) + "px";
   office.classList.toggle("narrow", W < 800);
-  LAY = computeLayout(W, H, portrait);
+  if (!_centered && W * k > w + 2) { wrap.scrollLeft = (W * k - w) / 2; _centered = true; }      // all'apertura la mappa e' centrata sull'isola
   place();
 }
 new ResizeObserver(fit).observe(wrap);   // vale anche per rotazione, barra del browser, tastiera
@@ -1095,9 +1106,19 @@ const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 
 function isoLayout(W, H, portrait) {                      // calcola isola e posizioni: 5 scrivanie ad arco (2 + 1 + 2), casette in fila, Santa in basso al centro
-  const I = ISO, N = I.N = worldN(), NH = N / 2 + 1.12, mtop = 102, mbot = 44 / (FK || 1);   // NH = altezza dell'isola in TW (10 -> 6,12)
-  I.TW = portrait ? Math.min(W / 6.4 * 10 / N, (H - mtop - mbot) / (NH + .08)) : Math.min(W * .97 / N, (H - mtop - mbot) / (NH + .08)); I.TH = I.TW / 2; I.ox = W / 2;
-  I.oy = mtop + Math.max(0, (H - mtop - mbot - NH * I.TW) * .45);
+  const I = ISO, N = I.N = worldN(), border = worldBorder(), side = N + 2 * border;
+  I.min = -border; I.max = N + border;
+  const ratio = portrait ? .95 : .52;
+  const mtop = (innerWidth < 900 ? 96 : 50) / FK, mbot = (innerWidth < 760 ? 190 : 124) / FK;
+  const available = Math.max(1, H - mtop - mbot);
+  const islandHeight = (side + I.zt * 1.15) * ratio + .6;
+  I.TW = Math.min(W * .99 / side, available / islandHeight);
+  I.TH = I.TW * ratio;
+  I.ox = W / 2;
+  I.oy = mtop + (available - islandHeight * I.TW) * .45 + border * I.TH;
+  // Preserve the procedural scenery seed used by the original core layout.
+  I.scenerySeed = 5 + Math.round(Math.min(W * (portrait ? 10 / 6.4 : .97) / N,
+    (H - 102 - 44 / FK) / (N / 2 + 1.2)));
   const L = { W, H, portrait, horizon: H * .3 }, at = (u, ds) => { const [gx, gy] = WP(u, ds), p = PX(gx, gy); return { x: p[0], y: p[1], gx, gy }; };
   const sc = portrait ? .78 : 1;
   L.box = portrait ? { w: 1, d: .5, h: .5 } : { w: 1.2, d: .6, h: .55 };
@@ -1116,9 +1137,11 @@ const KIND_R = { snowman: .35, pine: .3, gift: .22, xtree: .4, bench: .5, campfi
 const worldKey = () => SEASON + "|" + (WORLD.island | 0) + "|" + (WORLD.items || []).length + "|" + Math.round(ISO.TW);
 function worldSpot(it, taken) {
   const I = ISO, N = I.N, r = RND((it.seed | 0) + 11), zone = it.zone || "any";
+  const edge = zone === "edge" && it.expanded_edge;
+  const lo = edge ? I.min : 0, hi = edge ? I.max : N;
   const santa = WP(0, 8), tree = LAY && LAY.tree ? [LAY.tree.gx, LAY.tree.gy] : null;
   const free = (gx, gy, rr) => {
-    if (gx < .8 || gy < .8 || gx > N - .8 || gy > N - .8) return false;
+    if (gx < lo + .8 || gy < lo + .8 || gx > hi - .8 || gy > hi - .8) return false;
     for (const o of I.obst) if (!o.w && Math.hypot(gx - o.x, gy - o.y) < (o.r || .3) + rr + .2) return false;
     for (const q of taken) if (Math.hypot(gx - q[0], gy - q[1]) < .95) return false;
     for (const d of LAY.desks) if (Math.hypot(gx - d.gx, gy - d.gy) < 1.3) return false;
@@ -1131,7 +1154,7 @@ function worldSpot(it, taken) {
   for (let k = 0; k < 80; k++) {
     let gx, gy;
     if (di >= 0 && LAY.desks[di]) { const d = LAY.desks[di], a = r() * 6.2832, rad = 1.5 + r() * 1.1; gx = d.gx + Math.cos(a) * rad; gy = d.gy + Math.sin(a) * rad; }
-    else if (zone === "edge") { const side = Math.floor(r() * 4), t = .9 + r() * (N - 1.8), ins = .9 + r() * 1.2; [gx, gy] = side === 0 ? [t, ins] : side === 1 ? [t, N - ins] : side === 2 ? [ins, t] : [N - ins, t]; }
+    else if (zone === "edge") { const side = Math.floor(r() * 4), t = lo + .9 + r() * (hi - lo - 1.8), ins = .9 + r() * 1.2; [gx, gy] = side === 0 ? [t, lo + ins] : side === 1 ? [t, hi - ins] : side === 2 ? [lo + ins, t] : [hi - ins, t]; }
     else if (zone === "plaza") { [gx, gy] = WP((r() - .5) * 7, -1.5 + r() * 4.5); }
     else { gx = 1 + r() * (N - 2); gy = 1 + r() * (N - 2); }
     if (free(gx, gy, KIND_R[it.kind] || .3)) return [gx, gy];
@@ -1395,7 +1418,7 @@ function drawTree(c, p, x, y, scale, t) {
 
 
 function isoBuild() {                                      // cose fisse della stagione: ostacoli, oggetti, animaletti, nuvole
-  const I = ISO, N = I.N, r = RND(5 + Math.round(I.TW)), S = SEASON, P = I.portrait, f = (u, ds, pu, pds) => P ? WP(pu, pds) : WP(u, ds);
+  const I = ISO, N = I.N, r = RND(I.scenerySeed), S = SEASON, P = I.portrait, f = (u, ds, pu, pds) => P ? WP(pu, pds) : WP(u, ds);
   I.obst = []; I.props = []; I.crit = []; I.balls = []; I.parts = []; I.rip = []; I.rainUntil = 0; I.nextRain = 20;
   const add = (gx, gy, kind, o = {}) => { const p = { gx, gy, kind, ...o }; prepareTree(p); I.props.push(p); if (o.r) I.obst.push({ x: gx, y: gy, r: o.r }); };
   const tr = LAY && LAY.tree ? [LAY.tree.gx, LAY.tree.gy] : WP(-8, 0);
@@ -1427,7 +1450,7 @@ function addBall(x, y, z) { if (ISO.balls.length >= 8) ISO.balls.shift(); ISO.ba
 function isoResize() {
   const cv = ISO.cv; if (!cv) return;
   const W = office.clientWidth, H = office.clientHeight; if (!W || !H) return;
-  ISO.W = W; ISO.H = H; ISO.season = SEASON; ISO.portrait = W / H < 1.1;
+  ISO.W = W; ISO.H = H; ISO.season = SEASON; ISO.portrait = false;
   const scale = ISO.scale = Math.min(1.5, Math.max(1, devicePixelRatio || 1));
   cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
   isoBuild();
@@ -1508,15 +1531,15 @@ function drawSky(c, S, t) {
 }
 const I_FAR = () => ISO.clFar;
 function drawIsland(c, S, t) {
-  const N = ISO.N, zt = ISO.zt, wl = S.wall;
-  const L0 = PX(0, N), B0 = PX(N, N), R0 = PX(N, 0), L1 = PX(0, N, -zt), B1 = PX(N, N, -zt), R1 = PX(N, 0, -zt), tip = [ISO.ox, B1[1] + ISO.TW * .6];
+  const { min, max, zt } = ISO, wl = S.wall;
+  const L0 = PX(min, max), B0 = PX(max, max), R0 = PX(max, min), L1 = PX(min, max, -zt), B1 = PX(max, max, -zt), R1 = PX(max, min, -zt), tip = [ISO.ox, B1[1] + ISO.TW * .6];
   poly(c, [L1, B1, tip], shade(wl[0], .7)); poly(c, [B1, R1, tip], shade(wl[1], .7));
   poly(c, [L0, B0, B1, L1], wl[0]); poly(c, [B0, R0, R1, B1], wl[1]);
   for (let k = 0; k < 3; k++) { const f0 = .3 + k * .22, f1 = f0 + .09; poly(c, [lerp(L0, L1, f0), lerp(B0, B1, f0), lerp(B0, B1, f1), lerp(L0, L1, f1)], shade(wl[0], .88)); poly(c, [lerp(B0, B1, f0), lerp(R0, R1, f0), lerp(R0, R1, f1), lerp(B0, B1, f1)], shade(wl[1], .88)); }
   for (let i = 0; i < 30; i++) { const a = i < 15 ? L0 : B0, b = i < 15 ? B0 : R0, a1 = i < 15 ? L1 : B1, b1 = i < 15 ? B1 : R1, u = hsh(i, 3), v = .3 + hsh(i, 4) * .65, p = lerp(lerp(a, b, u), lerp(a1, b1, u), v); c.fillStyle = shade(wl[i < 15 ? 0 : 1], .72 + hsh(i, 5) * .5); c.fillRect(p[0], p[1], 5 + hsh(i, 6) * 6, 3); }
   poly(c, [L0, B0, lerp(B0, B1, .22), lerp(L0, L1, .22)], S.lip); poly(c, [B0, R0, lerp(R0, R1, .22), lerp(B0, B1, .22)], shade(S.lip, .86));
   const pond = ISO.pond;
-  for (let gx = 0; gx < N; gx++) for (let gy = 0; gy < N; gy++) {
+  for (let gx = min; gx < max; gx++) for (let gy = min; gy < max; gy++) {
     let col = shade(S.g[(gx + gy) & 1], .98 + hsh(gx, gy) * .04), wat = false;
     if (pond) { const dx = gx + .5 - pond.gx, dy = gy + .5 - pond.gy; if ((dx * dx + dy * dy) / pond.r2 < 1) { wat = true; col = shade(S.water[(gx + gy) & 1], .92 + .1 * Math.sin(t * 1.7 + gx * 1.3 + gy * .9)); } }
     const a = PX(gx, gy), b = PX(gx + 1, gy), d = PX(gx + 1, gy + 1), e = PX(gx, gy + 1);
@@ -1552,17 +1575,17 @@ function drawProp(c, p, S, t) {
 }
 const CRIT_SPD = { penguin: .55, hedgehog: .5, crab: 1.1, bunny: 1.4 };
 function stepCrit(c, dt) {
-  const N = ISO.N; c.ph += dt * 6;
+  const { min, max } = ISO; c.ph += dt * 6;
   if (c.k === "bunny") { if (c.z > 0 || c.vz > 0) { c.vz -= 14 * dt; c.z += c.vz * dt; if (c.z <= 0) { c.z = 0; c.vz = 0; c.wait = .4 + Math.random(); } } }
   if (c.wait > 0) c.wait -= dt;
   else {
     const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
-    if (d < .3) { c.wait = 1 + Math.random() * 2.5; c.tx = 1.5 + Math.random() * (N - 3); c.ty = 1.5 + Math.random() * (N - 3); }
+    if (d < .3) { c.wait = 1 + Math.random() * 2.5; c.tx = min + 1.5 + Math.random() * (max - min - 3); c.ty = min + 1.5 + Math.random() * (max - min - 3); }
     else { const sp = CRIT_SPD[c.k] * (c.k === "bunny" ? (c.z > 0 ? 2.2 : 0) : 1); c.x += dx / d * sp * dt; c.y += dy / d * sp * dt; c.face = dx - dy > 0 ? 1 : -1; if (c.k === "bunny" && c.z <= 0 && c.wait <= 0) c.vz = 4.2; }
   }
   for (const a of ISO.ag) { const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d < .8 && d > .01) { c.x += dx / d * (.8 - d) * .6; c.y += dy / d * (.8 - d) * .6; } }
   for (const o of ISO.obst) { const dx = c.x - o.x, dy = c.y - o.y, d = Math.hypot(dx, dy), m = (o.r || .4) + .3; if (d < m && d > .01) { c.x += dx / d * (m - d); c.y += dy / d * (m - d); } }
-  c.x = clamp(c.x, .6, N - .6); c.y = clamp(c.y, .6, N - .6);
+  c.x = clamp(c.x, min + .6, max - .6); c.y = clamp(c.y, min + .6, max - .6);
 }
 function drawCrit(c, k) {
   const [sx, sy0] = PX(k.x, k.y), s = ISO.TW / 80, sy = sy0 - k.z * ISO.TH * 1.15, f = k.face, bob = Math.sin(k.ph) * 1.2;
@@ -1573,12 +1596,12 @@ function drawCrit(c, k) {
   } else { ell(c, sx, sy - 9 * s, 8 * s, 9 * s, "#f6f0e8"); ell(c, sx + f * 5 * s, sy - 19 * s, 6 * s, 6 * s, "#f6f0e8"); c.fillStyle = "#f6f0e8"; c.fillRect(sx + f * 4 * s - 2, sy - 33 * s, 4, 14 * s); c.fillRect(sx + f * 8 * s - 2, sy - 32 * s, 4, 13 * s); c.fillStyle = "#ff9ab0"; c.fillRect(sx + f * 4 * s - 1, sy - 30 * s, 2, 8 * s); c.fillStyle = "#222"; c.fillRect(sx + f * 7 * s, sy - 20 * s, 2, 2); ell(c, sx - f * 8 * s, sy - 8 * s, 3 * s, 3 * s, "#fff"); }
 }
 function stepBalls(dt) {
-  const N = ISO.N, B = ISO.balls;
+  const { min, max, balls: B } = ISO;
   for (const b of B) {
     b.vz -= 16 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.kick -= dt; b.ang += (b.vx - b.vy) * dt * 2;
     if (b.z <= 0) { b.z = 0; b.vz = b.vz < -1.5 ? -b.vz * .62 : 0; const f = Math.max(0, 1 - 1.3 * dt); b.vx *= f; b.vy *= f; }
-    if (b.x < .4) { b.x = .4; b.vx = Math.abs(b.vx) * .8; } if (b.x > N - .4) { b.x = N - .4; b.vx = -Math.abs(b.vx) * .8; }
-    if (b.y < .4) { b.y = .4; b.vy = Math.abs(b.vy) * .8; } if (b.y > N - .4) { b.y = N - .4; b.vy = -Math.abs(b.vy) * .8; }
+    if (b.x < min + .4) { b.x = min + .4; b.vx = Math.abs(b.vx) * .8; } if (b.x > max - .4) { b.x = max - .4; b.vx = -Math.abs(b.vx) * .8; }
+    if (b.y < min + .4) { b.y = min + .4; b.vy = Math.abs(b.vy) * .8; } if (b.y > max - .4) { b.y = max - .4; b.vy = -Math.abs(b.vy) * .8; }
     if (b.kick < 0) { b.vz = 5.5; b.vx += (Math.random() - .5) * 4; b.vy += (Math.random() - .5) * 4; b.kick = 5 + Math.random() * 5; }
     for (const o of [...ISO.ag, ...ISO.obst]) { if (b.z > (o.h || 1.7)) continue; const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy), m = (o.r || .45) + b.r; if (d < m && d > .001) { const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x += nx * (m - d); b.y += ny * (m - d); if (vn < 0) { b.vx -= 1.7 * vn * nx; b.vy -= 1.7 * vn * ny; } } }
   }
@@ -1603,8 +1626,8 @@ function agentsNow() {
 }
 function addPart(k, o) { if (ISO.parts.length > 340) return; ISO.parts.push({ k, x: 0, y: 0, z: 9, vx: 0, vy: 0, vz: -1.6, life: 14, ph: Math.random() * 6.3, ...o }); }
 function spawnParts(dt, t) {
-  const N = ISO.N, S = SEASON; ISO.acc = (ISO.acc || 0) + dt; const n = (rate) => { const k = Math.floor(ISO.acc * rate); if (k > 0) ISO.acc -= k / rate; return Math.min(k, 8); };
-  const R = () => -2 + Math.random() * (N + 4);
+  const { min, max } = ISO, S = SEASON; ISO.acc = (ISO.acc || 0) + dt; const n = (rate) => { const k = Math.floor(ISO.acc * rate); if (k > 0) ISO.acc -= k / rate; return Math.min(k, 8); };
+  const R = () => min - 2 + Math.random() * (max - min + 4);
   if (S === "winter") for (let i = n(34); i > 0; i--) addPart("snow", { x: R(), y: R(), vz: -(1 + Math.random() * 1.6), col: "#ffffff", sz: 2 + Math.random() * 2 });
   else if (S === "autumn") for (let i = n(8); i > 0; i--) addPart("leaf", { x: R(), y: R(), vz: -(.9 + Math.random() * .8), col: ["#e8702a", "#c8451e", "#f0b030", "#d9561e"][Math.floor(Math.random() * 4)], sz: 4 });
   else if (S === "spring") {
@@ -1616,7 +1639,7 @@ function spawnParts(dt, t) {
   ISO.ag.forEach(a => { if (!a.walk || Math.random() > dt * 9) return; addPart("dust", { x: a.x, y: a.y, z: .1, vx: (Math.random() - .5) * 1.5, vy: (Math.random() - .5) * 1.5, vz: 1 + Math.random(), col: S === "winter" ? "#ffffff" : "#d8c8a0", sz: 3, life: .5 }); });
 }
 function stepParts(dt, t) {
-  const N = ISO.N, w = Math.sin(t * .25) * .6 + ISO.gust; ISO.gust *= Math.pow(.35, dt);
+  const { min, max } = ISO, w = Math.sin(t * .25) * .6 + ISO.gust; ISO.gust *= Math.pow(.35, dt);
   for (const p of ISO.parts) {
     p.life -= dt;
     if (p.k === "dust" || p.k === "conf") { p.vz -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0) p.life = 0; continue; }
@@ -1625,7 +1648,7 @@ function stepParts(dt, t) {
     if (p.rest) continue;
     p.x += (p.k === "rain" ? w * .5 : w * .8 + Math.sin(t * 1.6 + p.ph) * .5) * dt; p.y += (p.k === "rain" ? w * .2 : Math.cos(t * 1.3 + p.ph) * .4) * dt; p.z += p.vz * dt;
     if (p.k !== "rain") for (let i = 0; i < ISO.ag.length; i++) { const a = ISO.ag[i]; if (p.z < 1.75 && p.z > 1.3 && Math.hypot(p.x - a.x, p.y - a.y) < .3) { p.stuck = 1; p.ag = i; p.ox = p.x - a.x; p.oy = p.y - a.y; p.life = 2.2; p.z = 1.7; break; } }
-    if (!p.stuck && p.z <= 0) { const inside = p.x > 0 && p.y > 0 && p.x < N && p.y < N; if (inside) { if (p.k === "rain") { ISO.rip.push({ x: p.x, y: p.y, t: 0 }); p.life = 0; } else { p.rest = 1; p.z = 0; p.life = Math.min(p.life, 3 + Math.random() * 4); } } else if (p.z < -9) p.life = 0; }
+    if (!p.stuck && p.z <= 0) { const inside = p.x > min && p.y > min && p.x < max && p.y < max; if (inside) { if (p.k === "rain") { ISO.rip.push({ x: p.x, y: p.y, t: 0 }); p.life = 0; } else { p.rest = 1; p.z = 0; p.life = Math.min(p.life, 3 + Math.random() * 4); } } else if (p.z < -9) p.life = 0; }
   }
   ISO.parts = ISO.parts.filter(p => p.life > 0); ISO.rip = ISO.rip.filter(r => (r.t += dt) < .5);
 }
@@ -1699,13 +1722,16 @@ function isoFrame(ts) {
 function isoAttach() {
   ISO.cv = document.getElementById("asc"); if (!ISO.cv) return;
   ISO.cx = ISO.cv.getContext("2d"); ISO.season = "";
-  ISO.cv.onpointerdown = (e) => {                                    // tocco sul vuoto: palla nuova, folata di vento e coriandoli
+  const tap = (e) => {                                    // tocco sul vuoto: palla nuova, folata di vento e coriandoli
     const b = ISO.cv.getBoundingClientRect(), sc = b.width / ISO.W, sx = (e.clientX - b.left) / sc, sy = (e.clientY - b.top) / sc, [gx, gy] = GX(sx, sy);
-    if (gx > 0 && gy > 0 && gx < ISO.N && gy < ISO.N) addBall(gx, gy, 3);
+    if (gx > ISO.min && gy > ISO.min && gx < ISO.max && gy < ISO.max) addBall(gx, gy, 3);
     ISO.balls.forEach(bl => { const dx = bl.x - gx, dy = bl.y - gy, d = Math.hypot(dx, dy); if (d < 3) { bl.vx += dx / (d + .3) * 4; bl.vy += dy / (d + .3) * 4; bl.vz = 5; } });
     ISO.gust = (sx > ISO.W / 2 ? -1 : 1) * 2.2;
     for (let i = 0; i < 14; i++) addPart("conf", { x: gx, y: gy, z: .3, vx: (Math.random() - .5) * 4, vy: (Math.random() - .5) * 4, vz: 3 + Math.random() * 3, col: ["#ff7aa8", "#ffd84a", "#7ee0a0", "#6ec1ff", "#c79bff"][i % 5], sz: 3, life: 1.2 });
   };
+  ISO.cv.onpointerdown = (e) => { ISO._pd = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop, drag: false, m: e.pointerType === "mouse" }; };
+  ISO.cv.onpointermove = (e) => { const p = ISO._pd; if (!p || !p.m || !(e.buttons & 1)) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (Math.hypot(dx, dy) > 6) p.drag = true; if (p.drag) { wrap.scrollLeft = p.sl - dx; wrap.scrollTop = p.st - dy; } };
+  ISO.cv.onpointerup = (e) => { const p = ISO._pd; ISO._pd = null; if (!p || p.drag || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return; tap(e); };   // un tocco = palla; un trascinamento = scorri la mappa
   isoResize();
 }
 new ResizeObserver(() => isoResize()).observe(office);
@@ -1729,9 +1755,9 @@ function idlePool() {
   });
 }
 function roamGoal() {
-  const N = ISO.N;
+  const { min, max } = ISO, span = max - min - 2;
   for (let k = 0; k < 14; k++) {
-    const gx = 1 + Math.random() * (N - 2), gy = 1 + Math.random() * (N - 2), p = PX(gx, gy);
+    const gx = min + 1 + Math.random() * span, gy = min + 1 + Math.random() * span, p = PX(gx, gy);
     let ok = true;
     for (const d of LAY.desks) if (Math.hypot(p[0] - d.x, p[1] - d.y) < deskR() * 1.25) { ok = false; break; }
     if (ok) return { x: p[0], y: p[1] };
@@ -1743,7 +1769,7 @@ function buildProp(e) {
   const [gx, gy] = GX(e.px + (Math.random() - .5) * 30, e.py - 4 + (Math.random() - .5) * 20);
   const kinds = { winter: ["gift", "snowman"], autumn: ["pumpkin", "hay"], summer: ["castle", "board"], spring: ["shroom", "flower"] }[SEASON];
   const kind = kinds[Math.floor(Math.random() * kinds.length)], cols = ["#e8333a", "#3a7bff", "#2fb36a", "#f59e0b", "#a855f7"];
-  ISO.props.push({ gx: clamp(gx, .6, ISO.N - .6), gy: clamp(gy, .6, ISO.N - .6), kind, c: cols[buildCount % cols.length], c2: buildCount % 2, ph: Math.random() * 6 });
+  ISO.props.push({ gx: clamp(gx, ISO.min + .6, ISO.max - .6), gy: clamp(gy, ISO.min + .6, ISO.max - .6), kind, c: cols[buildCount % cols.length], c2: buildCount % 2, ph: Math.random() * 6 });
   buildCount++;
 }
 function expandMap(e) {
@@ -1815,9 +1841,9 @@ function builderWalk(ev) {                                                // chi
   e.root.classList.remove("home"); e.root.classList.add("walking");
 }
 function onWorld(m) {
-  const before = WORLD.island | 0; WORLD = m.world; const ev = m.event;
+  const before = worldN() + 2 * worldBorder(); WORLD = m.world; const ev = m.event;
   if (m.reset) { KNOWN.clear(); (WORLD.items || []).forEach(i => KNOWN.add(i.id)); ISO.worldKey = ""; fit(); isoResize(); }
-  else if ((WORLD.island | 0) !== before) { fit(); isoResize(); }
+  else if (worldN() + 2 * worldBorder() !== before) { fit(); isoResize(); }
   else if (ev && ev.action === "desk") isoResize();
   else if (ev && ev.action === "item") { ISO.worldKey = ""; applyWorld(); }
   renderWorld(); builderWalk(ev);
@@ -1826,7 +1852,7 @@ const worldPanel = document.getElementById("worldpanel");
 const wPost = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(r => r.json());
 function renderWorld() {
   if (worldPanel.style.display !== "block") return;
-  const W = WORLD, s = W.settings || {}, caps = W.caps || {}, N = worldN();
+  const W = WORLD, s = W.settings || {}, caps = W.caps || {}, N = worldN() + 2 * worldBorder();
   const cnt = (W.items || []).filter(i => i.season === SEASON).length;
   const nb = W.next_at ? Math.max(0, Math.round((W.next_at - Date.now() / 1000) / 60)) : null;
   const rows = (W.log || []).slice(-8).reverse().map(e => `<div class="wlog"><span>${hhmmOf(e.at)}</span><span>${nameHtml(e.by)} ${esc(e.text || "")}${e.builder && e.builder !== e.by ? ` <i>(with ${esc(META[e.builder]?.label || e.builder)})</i>` : ""}</span></div>`).join("") || `<div class="lg">Nothing built yet.</div>`;
