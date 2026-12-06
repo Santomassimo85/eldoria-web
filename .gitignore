@@ -55,3 +55,11 @@ tools/.orecchio-usage.json
 graphify-out/
 dist-demo
 demo-release
+
+agent-hq/.hq_auth.json
+agent-hq/hq.log
+agent-hq/.hq_push.json
+agent-hq/.hq_usage.json
+agent-hq/.hq_memory.json
+agent-hq/.tts_cache/
+agent-hq/__pycache__/

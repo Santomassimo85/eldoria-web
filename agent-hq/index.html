@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent HQ · Polo Nord</title>
+<style>
+  :root { --bg:#0e1020; --panel:#171a30; --line:#2c3158; --txt:#e8ecff; --mute:#8d95c4; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--txt); font: 14px/1.4 system-ui, sans-serif; display: block; overflow: hidden; }
+
+  #topbar { position: fixed; left: 0; right: 0; top: 0; z-index: 3000; display: flex; gap: 8px; align-items: center; padding: 10px 12px; flex-wrap: wrap; pointer-events: none; background: linear-gradient(#03061a99, transparent); }
+  #topbar > * { pointer-events: auto; }
+  #topbar h1, #locks, #season, .tb, #devbtn { background: rgba(8,12,34,.86) !important; border: 1px solid #4a5398 !important; border-radius: 10px; box-shadow: 0 2px 10px #0009; backdrop-filter: blur(6px); }
+  #topbar h1 { padding: 6px 12px; } #locks { padding: 5px 10px; margin-left: auto; }
+  #season, .tb, #devbtn { padding: 7px 12px !important; font-size: 13px !important; }
+  #conn { box-shadow: 0 0 0 3px #0008; }
+  #topbar h1 { font-size: 15px; margin: 0; letter-spacing: .08em; }
+  #meta { color: var(--mute); font-size: 12px; }
+  #locks { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; align-items: center; }
+  .lock { background: #3a2230; border: 1px solid #a8456a; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-family: ui-monospace, monospace; }
+  .nolock { color: var(--mute); font-size: 12px; }
+  #season { background: #0e1124; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 12px; }
+  .tb { background: #0e1124; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+  .tb.on { border-color: #4ade80; }
+  #devbtn { background: #0e1124; color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  #devpanel { position: fixed; top: 56px; right: 10px; z-index: 5000; width: min(94vw, 380px); max-height: 70vh; overflow: auto; background: #171a30; border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: none; font-size: 12px; }
+  #mempanel { position: fixed; top: 56px; right: 10px; z-index: 5000; width: min(94vw, 420px); max-height: 74vh; overflow: auto; background: #171a30; border: 1px solid #4a5398; border-radius: 12px; padding: 12px; display: none; font-size: 13px; box-shadow: 0 10px 40px #000c; }
+  #mempanel h3 { margin: 0 0 8px; font-size: 14px; } #mempanel .lg { color: var(--mute); font-size: 12px; margin: 2px 0 8px; }
+  #mempanel input, #mempanel select { background: #0e1124; color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; }
+  #mempanel .row { display: flex; gap: 6px; margin-bottom: 8px; } #mempanel .row input { flex: 1; min-width: 0; }
+  #mempanel .row button { background: #2f6bff; color: #fff; border: 0; border-radius: 8px; padding: 0 12px; cursor: pointer; font-weight: 700; }
+  .mnote { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .mnote .t { flex: 1; word-break: break-word; } .mnote .sc { flex: 0 0 auto; font-size: 10px; padding: 1px 8px; border-radius: 9px; background: #26306a; color: #cfd8ff; letter-spacing: .06em; }
+  .mnote button { background: #6b2530; color: #fff; border: 0; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+  #devpanel h3 { margin: 0 0 8px; font-size: 13px; } .dev { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .dev b { flex: 1; } .dev small { color: var(--mute); display: block; font-weight: 400; } .dev button { background: #6b2530; color: #fff; border: 0; border-radius: 5px; padding: 4px 8px; cursor: pointer; }
+  .me { color: #7ee0a0; } .lg { color: var(--mute); margin-top: 4px; }
+  #conn { width: 10px; height: 10px; border-radius: 50%; background: #c33; }
+  #conn.on { background: #3c6; }
+
+  /* ================= SCENA POLO NORD ================= */
+  #main { position: fixed; inset: 0; }
+  #scrollwrap { position: absolute; inset: 0; overflow: hidden; }
+  #asc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+  #office[class*="s-"] { background: #05081a !important; }
+  #office .snowfall, #office .stars { display: none !important; }
+  #asc2 { display: none; }
+  #asc { image-rendering: pixelated; }
+  .desk .top { display: none; }
+  #office { position: absolute; left: 0; top: 0; width: 1000px; height: 470px; transform-origin: 0 0; overflow: hidden; /* misure e scala impostate da fit() */
+    background: linear-gradient(#070b24 0%, #11204a 38%, #1d3a6b 52%, #1d3a6b 52%); }
+  .stars { position: absolute; left: 0; right: 0; top: 0; bottom: 50%; background-image:
+      radial-gradient(1.5px 1.5px at 10% 20%, #fff 50%, transparent), radial-gradient(1px 1px at 24% 60%, #fff 50%, transparent),
+      radial-gradient(1.5px 1.5px at 38% 15%, #fff 50%, transparent), radial-gradient(1px 1px at 52% 45%, #fff 50%, transparent),
+      radial-gradient(1.5px 1.5px at 66% 25%, #fff 50%, transparent), radial-gradient(1px 1px at 78% 55%, #fff 50%, transparent),
+      radial-gradient(1.5px 1.5px at 90% 18%, #fff 50%, transparent), radial-gradient(1px 1px at 5% 70%, #fff 50%, transparent),
+      radial-gradient(1px 1px at 46% 80%, #fff 50%, transparent), radial-gradient(1px 1px at 84% 85%, #fff 50%, transparent);
+    animation: twinkle 4s ease-in-out infinite alternate; }
+  @keyframes twinkle { to { opacity: .55; } }
+  .aurora { position: absolute; left: -10%; right: -10%; top: 0; height: 42%; filter: blur(26px); opacity: .55; mix-blend-mode: screen;
+    background: linear-gradient(100deg, transparent 5%, #2dffb0 25%, #3b9bff 45%, #b45bff 65%, transparent 90%);
+    animation: aurora 12s ease-in-out infinite alternate; }
+  @keyframes aurora { from { transform: translateX(-6%) skewX(-8deg); } to { transform: translateX(6%) skewX(8deg); opacity: .3; } }
+  .moon { position: absolute; top: 24px; right: 7%; width: 54px; height: 54px; border-radius: 50%; background: #fdf6d8; box-shadow: 0 0 40px 10px #fdf6d855, inset -10px -4px 0 #e6dcae; }
+  .mount { position: absolute; bottom: 62%; background: #cfe0ff; }
+  .mount.a { left: 2%; width: 26%; height: 22%; clip-path: polygon(0 100%, 45% 0, 100% 100%); background: linear-gradient(#f4f8ff 0 30%, #8aa6d8 30%); }
+  .mount.b { left: 20%; width: 30%; height: 16%; clip-path: polygon(0 100%, 55% 0, 100% 100%); background: linear-gradient(#f4f8ff 0 30%, #7a95c9 30%); }
+  .mount.c { right: 3%; width: 32%; height: 24%; clip-path: polygon(0 100%, 40% 0, 100% 100%); background: linear-gradient(#f4f8ff 0 30%, #8aa6d8 30%); }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; top: 38%; background: linear-gradient(#eaf3ff, #c3d8f5 60%, #a9c3e8); border-top: 4px solid #fff; }
+  .ground::before { content: ""; position: absolute; inset: 0; opacity: .5;
+    background: radial-gradient(ellipse 80px 12px at 15% 40%, #fff 60%, transparent), radial-gradient(ellipse 110px 14px at 62% 75%, #fff 60%, transparent), radial-gradient(ellipse 70px 10px at 88% 30%, #fff 60%, transparent); }
+  .igloo { position: absolute; left: 1%; top: 28%; width: 90px; height: 50px; }
+  .snowfall { position: absolute; inset: 0; pointer-events: none; z-index: 900; }
+  .flake { position: absolute; top: -10px; width: 5px; height: 5px; background: #fff; border-radius: 50%; opacity: .85; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translate(var(--dx), 110vh); } }
+
+  /* albero di Natale */
+  #tree { position: absolute; left: 50%; top: 95%; width: 150px; height: 170px; transform: translate(-50%, -100%); z-index: 60; }
+  .tl { animation: blink 1.4s steps(2) infinite; }
+  .tl:nth-child(2n) { animation-delay: .35s; } .tl:nth-child(3n) { animation-delay: .7s; } .tl:nth-child(5n) { animation-delay: 1.05s; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .star { animation: starglow 1.6s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+  @keyframes starglow { to { filter: drop-shadow(0 0 8px #ffe66a); } }
+
+  /* regali */
+  .gifts { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: flex-end; gap: 3px; z-index: 5; }
+  .box { position: relative; width: 22px; height: 18px; border: 2px solid rgba(0,0,0,.35); }
+  .box::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #ffe27a; }
+  .box::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 4px; margin-top: -2px; background: #ffe27a; }
+  .box.s { width: 15px; height: 13px; } .box.l { width: 28px; height: 22px; }
+
+  /* scrivanie con laptop */
+  .desk { position: absolute; width: 0; height: 0; z-index: 40; }
+  .desk .dcv { position: absolute; image-rendering: pixelated; pointer-events: none; }
+  .desk .lt { position: absolute; left: 0; bottom: var(--ht, 24px); transform: translateX(-50%) scale(var(--ls, .8)); transform-origin: 50% 100%; }
+  .scr { fill: #101828; transition: fill .4s; }
+  .desk.on .scr { fill: var(--c); animation: scr 0.9s steps(2) infinite; }
+  .desk.on .lt { filter: drop-shadow(0 0 12px var(--c)); }
+  @keyframes scr { 50% { opacity: .75; } }
+  .desk .top { position: absolute; left: 0; right: 0; bottom: 14px; height: 12px; background: #8a6a4f; border-radius: 3px; box-shadow: 0 4px 0 #5a4331; }
+  .desk .lbl { display: none; position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--c); text-shadow: 0 1px 0 #000a; }
+
+  /* agenti */
+  #office.narrow .agent { width: 120px; } #office.narrow .bubble { font-size: 11px; }
+  .agent { position: absolute; width: 150px; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center;
+    will-change: left, top; }
+  .bubble { position: relative; background: #fff; color: #1b1824; border-radius: 12px; width: 100%; margin-bottom: 10px; word-break: break-word; }
+  .bubble::after { content: ""; position: absolute; bottom: -8px; left: calc(50% - 8px); border: 8px solid transparent; border-bottom: 0; border-top-color: #fff; }
+  .sprite { zoom: var(--as, 1); position: relative; width: 80px; height: 102px; transform: scaleX(var(--f, 1)); transition: transform .2s; }
+  .char { width: 100%; height: 100%; display: block; overflow: visible; }
+  .name { font-weight: 800; letter-spacing: .1em; font-size: 11px; text-shadow: 0 1px 0 #000a, 0 0 6px #0008; }
+  .badge { font-size: 9px; padding: 0 8px; border-radius: 9px; background: #1a2447cc; color: #cfd8ff; margin-top: 1px; }
+  .off .char { filter: grayscale(1) opacity(.45); }
+
+  .gift-hand { position: absolute; right: -6px; top: 52px; width: 20px; height: 17px; background: var(--c); border: 2px solid #0005; display: none; animation: wrap 1.4s ease-in-out infinite; }
+  .gift-hand::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; }
+  .agent.home .gift-hand { display: block; }
+  @keyframes wrap { 50% { transform: rotate(14deg) translateY(-3px); } }
+  .agent.home .sprite { animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { translate: 0 -3px; } }
+  .agent.working .sprite { animation: bounce .45s ease-in-out infinite; filter: drop-shadow(0 0 8px var(--c)); }
+  .agent.working .badge { background: var(--c); color: #101010; }
+  @keyframes bounce { 50% { translate: 0 -6px; } }
+  .agent.waiting .sprite { animation: wobble 1.2s ease-in-out infinite; filter: sepia(.6) saturate(2); }
+  .agent.waiting .badge { background: #e0a030; color: #101010; }
+  @keyframes wobble { 0%,100% { rotate: -4deg } 50% { rotate: 4deg } }
+  .agent.working .arm { animation: type .2s steps(2) infinite; }
+  @keyframes type { 50% { transform: translateY(3px); } }
+  /* cammino */
+  .agent.walking .sprite { animation: walkbob .3s ease-in-out infinite; }
+  @keyframes walkbob { 50% { translate: 0 -5px; } }
+  .agent.walking .legL { animation: stepL .3s steps(2) infinite; }
+  .agent.walking .legR { animation: stepR .3s steps(2) infinite; }
+  @keyframes stepL { 50% { transform: translateY(-6px); } }
+  @keyframes stepR { 0% { transform: translateY(-6px); } 50% { transform: translateY(0); } 100% { transform: translateY(-6px); } }
+
+  /* ===== CHAT A BOLLA (stile chatbot): chiusa = solo l'ultimo messaggio, un tocco = si apre tutta ===== */
+  #termwrap { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(78px + env(safe-area-inset-bottom)); width: min(720px, 94vw); z-index: 2100; display: flex; flex-direction: column; border-radius: 20px; }
+  #termwrap.open { height: min(66vh, 640px); background: rgba(8,10,28,.96); border: 1px solid #3b4488; box-shadow: 0 10px 40px #000c; backdrop-filter: blur(8px); overflow: hidden; }
+  #termhead { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; user-select: none; font: 13px/1.35 system-ui, sans-serif;
+    background: rgba(10,14,38,.93); border: 1px solid #3b4488; border-radius: 20px 20px 20px 6px; box-shadow: 0 6px 24px #000a; min-height: 48px; }
+  #termwrap.open #termhead { border: 0; border-bottom: 1px solid #2c3158; border-radius: 0; box-shadow: none; background: #0c1030; }
+  #termhead > span:first-child { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #26306a; font-size: 16px; }
+  #termlast { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: .95; }
+  #termwrap.ping #termhead { animation: bubping .5s ease-out; }
+  @keyframes bubping { 0% { transform: scale(.96); } 60% { transform: scale(1.025); } 100% { transform: none; } }
+  #termwrap:not(.open) #terminal { display: none !important; }
+  #stop { display: none; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; font-size: 18px; color: #fff; background: #c0302a; box-shadow: 0 0 0 0 #ff5a4d88; animation: stoppulse 1.6s ease-out infinite; }
+  #stop.show { display: grid; place-items: center; } #stop:hover { background: #e03d34; } #stop:active { transform: scale(.92); }
+  @keyframes stoppulse { 0% { box-shadow: 0 0 0 0 #ff5a4d99; } 100% { box-shadow: 0 0 0 12px #ff5a4d00; } }
+  #termarrow { font-size: 16px; transition: transform .25s; } #termwrap.open #termarrow { transform: rotate(180deg); }
+
+
+  /* ===== AGENTE IN ERRORE / SENZA CREDITO ===== */
+  .agent.error .char, .agent.broke .char { filter: grayscale(1) brightness(.85); }
+  .agent.error .badge, .agent.broke .badge { background: #555; color: #ddd; }
+  /* ===== AGENTE INTERROTTO: arrabbiato (--ann = quanto, 0-1) ===== */
+  .steam { display: none; }
+  .agent.annoyed .steam { display: block; position: absolute; left: 50%; top: -6px; width: 0; height: 0; z-index: 7; pointer-events: none; }
+  .steam b { position: absolute; left: -12px; top: -14px; font-size: 22px; line-height: 1; animation: vein .5s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px #ff3b2f); }
+  .steam i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #ffd9d4; opacity: 0; animation: puff 1s ease-out infinite; }
+  @keyframes vein { from { transform: scale(.85) rotate(-8deg); } to { transform: scale(1.25) rotate(8deg); } }
+  @keyframes puff { 0% { transform: translate(0,0) scale(.5); opacity: .9; } 100% { transform: translate(var(--dx,0), -26px) scale(1.7); opacity: 0; } }
+  .agent.annoyed .char { filter: sepia(.9) saturate(4) hue-rotate(-35deg) brightness(.95); animation: fume .22s linear infinite; }
+  @keyframes fume { 0% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px) rotate(.8deg); } 100% { transform: translateX(-1.5px); } }
+  .agent.annoyed .badge { background: #b3261e; color: #fff; }
+  .stormcloud, .tears { display: none; }
+  .agent.error .stormcloud, .agent.broke .stormcloud { display: block; position: absolute; left: 50%; top: -26px; width: 78px; height: 26px; transform: translateX(-50%); z-index: 5; }
+  .stormcloud::before { content: ""; position: absolute; inset: 0; background: #7b8494; border-radius: 22px; box-shadow: 20px -10px 0 3px #7b8494, 42px 0 0 0 #6d7586; }
+  .stormcloud i { position: absolute; top: 24px; width: 3px; height: 9px; border-radius: 2px; background: #6aa8ff; animation: rain .7s linear infinite; }
+  @keyframes rain { from { transform: translateY(0); opacity: 1; } to { transform: translateY(34px); opacity: 0; } }
+  .agent.broke .sprite { animation: none !important; filter: none; transform: translateY(16px) scaleX(var(--f, 1)); }
+  .agent.broke .char { transform: rotate(4deg); transform-origin: 50% 90%; }
+  .agent.broke .legL, .agent.broke .legR { transform-box: fill-box; transform-origin: 50% 0; animation: none !important; }
+  .agent.broke .legL { transform: rotate(78deg) translate(4px, -2px); }
+  .agent.broke .legR { transform: rotate(-78deg) translate(-4px, -2px); }
+  .agent.broke .arm { animation: none !important; }
+  .agent.broke.walking .sprite, .agent.broke.working .sprite { animation: none; }
+  .agent.broke .tears { display: block; position: absolute; left: 0; top: 0; width: 80px; height: 102px; pointer-events: none; z-index: 6; }
+  .tears i { position: absolute; width: 6px; height: 16px; border-radius: 3px 3px 5px 5px; background: #5cb6ff; box-shadow: 0 0 4px #5cb6ffaa; animation: tear .8s ease-in infinite; opacity: 0; }
+  @keyframes tear { 0% { transform: translateY(0) scaleY(.5); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(70px) scaleY(1.4); opacity: 0; } }
+  .agent.broke .tears::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: -8px; height: 10px; border-radius: 50%; background: #5cb6ff77; animation: puddle 2.4s ease-in-out infinite alternate; }
+  @keyframes puddle { from { transform: scaleX(.6); } to { transform: scaleX(1.15); } }
+
+
+  /* ===== CHAT ===== */
+  #terminal { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .msg { display: flex; gap: 8px; max-width: 94%; animation: msgin .28s ease-out; }
+  @keyframes msgin { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  .msg .av { flex: 0 0 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--c, #556); box-shadow: 0 0 0 2px #0006 inset; }
+  .msg .col { min-width: 0; }
+  .msg .who { font-size: 11px; font-weight: 800; letter-spacing: .08em; margin: 0 0 2px 4px; color: var(--c); }
+  .msg .bub { background: #1c2040; border: 1px solid #2f3566; border-left: 3px solid var(--c, #556); border-radius: 4px 16px 16px 16px; padding: 8px 12px; white-space: pre-wrap; word-break: break-word; color: #eef0ff; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg.user .bub { background: linear-gradient(135deg, #3a67ff, #2a4fd0); border: 0; border-radius: 16px 4px 16px 16px; color: #fff; }
+  .msg .who { display: inline-flex; align-items: center; gap: 5px; background: color-mix(in srgb, var(--c) 20%, transparent); padding: 1px 10px; border-radius: 999px; margin: 0 0 3px 2px; }
+  .msg .tm { font-weight: 500; opacity: .6; font-size: 10px; letter-spacing: 0; margin-left: 4px; }
+  .msg.user .col { display: flex; flex-direction: column; align-items: flex-end; }
+  .msg.user .who { color: #9cc0ff; background: #3a67ff33; }
+  .msg .av { box-shadow: 0 0 0 2px var(--c), 0 0 12px color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 25%, #151a38); }
+  .msg .bub { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, #1a1f3f), #1a1f3f 70%); line-height: 1.4; }
+  .msg.user .bub { background: linear-gradient(135deg, #4a7bff, #2a4fd0); box-shadow: 0 2px 10px #2a4fd055; }
+  .msg.sys .bub { background: #141836aa; }
+  .cf { color: #7fd8ff; background: #7fd8ff18; padding: 0 5px; border-radius: 5px; font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+  .cg { color: #6df0a0; font-weight: 700; } .cr { color: #ff8a8a; font-weight: 700; }
+  .msg.sys { align-self: center; max-width: 98%; }
+  .msg.sys .bub { background: transparent; border: 1px dashed #3a4070; border-radius: 999px; padding: 3px 14px; color: #9aa3d6; font-size: 12px; text-align: center; }
+  .msg.sys.err .bub { border-color: #8a3a3a; color: #ff9a9a; }
+  .msg.typing .bub.dots { display: flex; gap: 5px; align-items: center; padding: 11px 14px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); animation: dotb 1s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dotb { 0%, 80%, 100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-5px); opacity: 1; } }
+  #termlast { font: 13px system-ui, sans-serif; }
+  /* ===== BOLLE SULLA SCENA: piu' grandi e leggibili ===== */
+  .agent .bubble:empty { display: none; }
+  .agent .badge { min-height: 14px; } .agent .badge:empty { visibility: hidden; }   /* il badge occupa sempre lo stesso spazio: i piedi restano a distanza fissa dall'ancora */
+  .agent .name, .santa .name { margin-top: 7px; position: relative; z-index: 3; }
+  .bubble { font-size: 13px; font-weight: 600; line-height: 1.25; max-height: none; padding: 6px 10px; border: 2px solid #1b1824; box-shadow: 0 3px 0 #0004; display: block; text-align: center;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  /* ===== SANTA AGENTUS ===== */
+  .santa { position: absolute; width: 150px; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .santa .sprite { width: 120px; height: 104px; animation: breathe 2.8s ease-in-out infinite; }
+  .santa .name { color: #ff6b6b; }
+  .santa .badge { background: #10204acc; }
+  #santa-bubble { opacity: 0; transform: translateY(6px) scale(.92); transition: .25s; white-space: pre-line; width: 190px; margin-bottom: 8px; font-size: 12px; }
+  #santa-bubble.show { opacity: 1; transform: none; }
+  #santa-bubble { background: #141a3a !important; color: #e9ecff !important; border-color: #ffd84a !important; }
+  #santa-bubble b { font-weight: 800; } .yel { color: #ffd84a; font-weight: 800; }
+  #office.narrow .santa { width: 130px; }
+  /* ===== USAGE ===== */
+  #usagepanel { display: none; position: fixed; top: 54px; right: 10px; z-index: 3000; background: #141838f2; border: 1px solid #3a4070; border-radius: 12px; padding: 12px 14px; width: 250px; font-size: 13px; box-shadow: 0 8px 30px #0008; }
+  #usagepanel.open { display: block; }
+  #usagepanel h4 { margin: 0 0 8px; font-size: 13px; } #usagepanel p { margin: 8px 0 0; font-size: 11px; opacity: .7; }
+  .urow2 { margin: 9px 0; } .uh { display: flex; justify-content: space-between; font-size: 13px; } .ubar { height: 8px; border-radius: 6px; background: #0e1124; margin: 4px 0; overflow: hidden; }
+  .ubar i { display: block; height: 100%; border-radius: 6px; transition: width .4s; } .ud { font-size: 11px; opacity: .72; }
+  #usagepanel { width: 290px; }
+  .urow { display: flex; align-items: center; gap: 6px; margin: 5px 0; } .urow span:first-child { width: 56px; font-weight: 800; font-size: 12px; }
+  .urow input { width: 58px; background: #0e1124; color: #fff; border: 1px solid #2c3158; border-radius: 6px; padding: 4px 6px; font: inherit; }
+
+  /* ===== STAGIONI ===== */
+  .sky { position: absolute; inset: 0; }
+  .sun { position: absolute; width: 64px; height: 64px; border-radius: 50%; transform: translate(-50%, -50%); }
+  .cloud { position: absolute; width: 110px; height: 30px; background: #fff; border-radius: 30px; box-shadow: 30px -14px 0 4px #fff, 60px 2px 0 0 #fff; opacity: .92; animation: drift 60s linear infinite alternate; }
+  @keyframes drift { to { margin-left: 120px; } }
+  .hill { position: absolute; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+  .atree, .umb, #cherry, .palm { position: absolute; transform: translate(-50%, -100%); z-index: 20; pointer-events: none; }
+  #cherry { z-index: 10; }
+  .fl { position: absolute; width: 4px; height: 4px; background: var(--fc); box-shadow: 4px 0 var(--fc), -4px 0 var(--fc), 0 4px var(--fc), 0 -4px var(--fc); z-index: 3; }
+  .fl::after { content: ""; position: absolute; left: 0; top: 0; width: 4px; height: 4px; background: #ffd84a; }
+  .fall { position: absolute; inset: 0; pointer-events: none; z-index: 900; overflow: hidden; }
+  .lf { position: absolute; top: -20px; width: 9px; height: 7px; border-radius: 80% 0 80% 0; background: var(--lc); opacity: .95; animation: leaf linear infinite; }
+  .pt { position: absolute; top: -20px; width: 6px; height: 5px; border-radius: 80% 0 80% 0; background: #ffc1d6; animation: leaf linear infinite; }
+  @keyframes leaf { 0% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(28px, calc(var(--H) * .25)) rotate(120deg); } 50% { transform: translate(-18px, calc(var(--H) * .5)) rotate(240deg); }
+    75% { transform: translate(24px, calc(var(--H) * .75)) rotate(360deg); } 100% { transform: translate(var(--dx), calc(var(--H) + 30px)) rotate(520deg); } }
+  .sea { position: absolute; left: 0; right: 0; background: linear-gradient(#2d9bd8, #1a7fc0); overflow: hidden; }
+  .sea::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 26px, #ffffff40 26px 30px, transparent 30px 60px); animation: wave 3s linear infinite; }
+  .sea::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #fff; opacity: .8; }
+  @keyframes wave { to { background-position: 60px 0; } }
+
+  #office.s-autumn { background: linear-gradient(#f2994a 0%, #f7bd78 38%, #fbdcaa 62%); }
+  #office.s-summer { background: linear-gradient(#2f9fe8 0%, #7fcdf8 45%, #c8ecff 62%); }
+  #office.s-spring { background: linear-gradient(#78c4f2 0%, #b9e3fa 50%, #e5f5ff 62%); }
+  .s-autumn .ground { background: linear-gradient(#b0782e, #8c5a22 70%, #6e4519); border-top-color: #d6a04c; }
+  .s-summer .ground { background: linear-gradient(#f6e3a8, #e9cb86 70%, #dcb872); border-top: 0; }
+  .s-spring .ground { background: linear-gradient(#86d462, #5fb344 70%, #4c9a36); border-top-color: #a8e68a; }
+  .s-autumn .ground::before, .s-summer .ground::before, .s-spring .ground::before { opacity: .18; }
+  .s-autumn .gift-hand { width: 14px; height: 11px; border: 0; border-radius: 80% 0 80% 0; background: #e0702a; }
+  .s-autumn .gift-hand::before, .s-spring .gift-hand::before, .s-summer .gift-hand::before { display: none; }
+  .s-summer .gift-hand { width: 16px; height: 16px; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 20%, #e63946 21% 55%, #3a86ff 56%); }
+  .s-spring .gift-hand { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #ff7aa8; box-shadow: 0 0 0 3px #ffd0e0; }
+  .s-summer .desk .top { background: #c9a36b; box-shadow: 0 4px 0 #8f7040; }
+  .s-autumn .name, .s-summer .name, .s-spring .name { text-shadow: 0 1px 0 #000c, 0 0 6px #000a; }
+  .s-summer .badge, .s-spring .badge, .s-autumn .badge { background: #10204acc; }
+  .pile-leaf { position: relative; width: 56px; height: 20px; }
+  .pile-leaf i { position: absolute; bottom: 0; border-radius: 50% 50% 0 0; }
+  .towel { width: 44px; height: 16px; background: repeating-linear-gradient(90deg, var(--tc) 0 8px, #fff 8px 14px); border: 2px solid #0003; transform: skewX(-18deg); }
+  .ball { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 20%, #e63946 21% 55%, #3a86ff 56%); margin-left: 6px; }
+  .basket { position: relative; width: 38px; height: 16px; background: #a9743c; border: 2px solid #0004; border-radius: 0 0 10px 10px; }
+  .basket i { position: absolute; bottom: 12px; width: 5px; height: 5px; background: var(--fc); box-shadow: 5px 0 var(--fc), -5px 0 var(--fc), 0 5px var(--fc), 0 -5px var(--fc); }
+  #terminal { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+  #bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(720px, 94vw); z-index: 2100; display: flex; gap: 8px; align-items: flex-end; padding: 8px; background: rgba(10,14,38,.93); border: 1px solid #3b4488; border-radius: 20px; box-shadow: 0 6px 24px #000a; }
+  #bar select, #bar textarea, #bar button { background: #0e1124; color: var(--txt); border: 1px solid var(--line); border-radius: 14px; font: inherit; }
+  #bar select { flex: 0 0 auto; width: auto; max-width: 34%; height: 40px; padding: 0 6px; }
+  #bar textarea { flex: 1; min-width: 0; resize: none; font-size: 16px; line-height: 1.35; padding: 9px 12px; height: 40px; max-height: 132px; overflow-y: hidden; display: block; }
+  #bar button { flex: 0 0 auto; width: 44px; height: 40px; background: #c0392b; border-color: #e55a4a; cursor: pointer; font-weight: 700; font-size: 18px; padding: 0; }
+  #bar button:hover { background: #d94a3a; }
+</style>
+</head>
+<body>
+<div id="topbar">
+  <span id="conn"></span><h1 id="title">🎄 AGENT HQ · POLO NORD</h1>
+  <select id="season" title="Stagione"><option value="auto">🗓 Auto</option><option value="winter">🎄 Inverno</option><option value="spring">🌸 Primavera</option><option value="summer">🏖️ Estate</option><option value="autumn">🍂 Autunno</option></select>
+  <button id="voicebtn" class="tb" title="Leggi a voce cosa fanno gli agenti">🔇 Voce</button>
+  <button id="pushbtn" class="tb" title="Notifica quando finiscono (anche a telefono bloccato)">🔕 Notifiche</button>
+  <button id="usagebtn" class="tb" title="Quanto credito resta a ogni agente">📊 Usage</button>
+  <button id="membtn" class="tb" title="Cosa ricordano gli agenti">🧠 Memoria</button>
+  <button id="devbtn" title="Dispositivi riconosciuti">📱 Dispositivi</button>
+  <div id="locks"><span class="nolock">🔓 nessun file bloccato</span></div>
+</div>
+<div id="devpanel"></div>
+<div id="mempanel"></div>
+<div id="main">
+  <div id="scrollwrap"><div id="office"></div></div>
+  <div id="usagepanel"><h4>📊 Real usage left</h4><div id="usagerows"></div><button id="usagerefresh" class="tb" style="width:100%;margin-top:8px">↻ Check real usage now</button><p>Read from each CLI (/usage). Claude uses it to decide who gets a task; it refreshes every 15 min. An agent with no credit rests 3h.</p></div>
+<div id="termwrap"><div id="termhead"><span>📜</span><span id="termlast">Chat: tap to open and read everything</span><span id="termarrow">▲</span></div><div id="terminal"></div></div>
+</div>
+<div id="bar">
+  <select id="mode" aria-label="Agente"></select>
+  <textarea id="prompt" rows="1" placeholder="Write in any language…" autocomplete="off" enterkeyhint="send"></textarea>
+  <button id="stop" aria-label="Interrompi" title="Interrompi il task: gli agenti si arrabbiano un po'">⏹</button>
+  <button id="send" aria-label="Invia">➤</button>
+</div>
+
+<script>
+const META = {
+  ollama: { label: "OLLAMA", color: "#7ee0a0", skin: "#f1d3b0", body: "#2f7a52", hair: "#e8e8e8" },
+  kilo:   { label: "KILO",   color: "#ffd24a", skin: "#e8bd96", body: "#b8901c", hair: "#5a3a1c" },
+  codex:  { label: "CODEX",  color: "#6ec1ff", skin: "#f5d9bd", body: "#2f6fa8", hair: "#1c1c28" },
+  claude: { label: "CLAUDE", color: "#ff9a6b", skin: "#e0b28a", body: "#c4562c", hair: "#3a2216" },
+  agy:    { label: "AGY",    color: "#c79bff", skin: "#f6dcc2", body: "#8a52d0", hair: "#e05a9a" }
+};
+// Layout calcolato in pixel logici, diverso per PC/tablet (orizzontale) e telefono (verticale)
+let LAY = null;
+function computeLayout(W, H, portrait) { return isoLayout(W, H, portrait); }
+let AS = 1; const FOOT = 37;                                   // dal punto di ancoraggio dell'agente (sotto il nome) ai suoi piedi
+const deskR = () => ISO.TW * .5;                               // raggio di ingombro di una scrivania (nel piano isometrico)
+const WORK = i => ({ x: LAY.deskX[i], y: LAY.deskYs[i], dy: -deskR() / 2 - 3 + FOOT });   // subito dietro la propria scrivania: il portatile resta davanti
+const HOME = i => ({ x: LAY.home[i].x, y: LAY.home[i].y, dy: 0 });
+function setAgentPos(e) { e.root.style.left = e.px + "px"; e.root.style.top = e.py + "px"; e.root.style.zIndex = Math.max(1, Math.round(e.py - FOOT)); }   // piu' in basso = piu' davanti
+
+const px = (x, y, w, h, c, cls = "") => `<rect x="${x*8}" y="${y*8}" width="${w*8}" height="${h*8}" fill="${c}" class="${cls}"/>`;
+const q = (x, y, w, h, c, cls = "") => `<rect x="${x*4}" y="${y*4}" width="${w*4}" height="${h*4}" fill="${c}" class="${cls}"/>`;   // griglia fine 20x26
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), c = v => Math.max(0, Math.min(255, Math.round(v * f)));
+  return "#" + ((1 << 24) + (c(n >> 16) << 16) + (c((n >> 8) & 255) << 8) + c(n & 255)).toString(16).slice(1);
+}
+function hatSVG(hat, m) {
+  if (hat === "beanie") return `${q(5,3,10,4,"#d2691e")}${q(5,5,10,1,"#f0b36a")}${q(9,1,2,2,"#8a3a12")}${q(4,6,12,2,"#f0b36a")}${q(5,6,10,1,"#e09a4a")}`;
+  if (hat === "straw") return `${q(7,3,6,3,"#f2d27a")}${q(7,5,6,1,"#d8262c")}${q(2,6,16,2,"#e8c26a")}${q(2,7,16,1,"#c9a24a")}`;
+  if (hat === "flower") return `${q(5,6,10,2,m.hair)}${q(6,5,2,2,"#ff7aa8")}${q(9,4,2,2,"#fff")}${q(12,5,2,2,"#ffd84a")}${q(8,5,1,1,"#3a9a4a")}${q(11,4,1,1,"#3a9a4a")}`;
+  return `${q(6,3,8,3,"#d8262c")}${q(7,2,6,1,"#d8262c")}${q(8,1,4,1,"#d8262c")}${q(12,1,3,2,"#b81e24")}${q(14,2,3,3,"#fff")}${q(4,6,12,2,"#fff")}${q(5,7,10,1,"#e6eaf5")}${q(8,3,2,1,"#f04a50")}`;
+}
+function charSVG(m, hat, key) {   // pixel-art 20x26 con ombre, un look diverso per ogni agente; Agy e' una donna
+  const sk = m.skin, skd = shade(sk, .86), bd = m.body, bdd = shade(bd, .76), bdl = shade(bd, 1.22), hr = m.hair, hrd = shade(hr, .72);
+  const fem = key === "agy";
+  let back = "", body = "", face = "", front = "";
+  if (fem) back += `${q(4,8,2,11,hr)}${q(14,8,2,11,hr)}${q(4,17,2,2,hrd)}${q(14,17,2,2,hrd)}`;           // capelli lunghi dietro
+  // torso / vestito
+  body += `${q(5,16,10,6,bd)}${q(13,16,2,6,bdd)}${q(5,16,2,6,bdl)}${q(6,16,8,1,"#fff")}`;
+  if (fem) body += `${q(4,20,12,3,bd)}${q(14,20,2,3,bdd)}${q(4,22,12,1,bdl)}${q(5,19,10,1,"#f4d03f")}${q(9,19,2,1,"#fff")}`;      // gonna e cintura chiara
+  else body += `${q(5,20,10,1,"#2a1f1a")}${q(9,20,2,1,"#f4c542")}`;                                                                // cintura con fibbia
+  // testa
+  face += `${q(5,7,10,9,sk)}${q(5,15,10,1,skd)}${q(4,10,1,3,sk)}${q(15,10,1,3,sk)}`;
+  face += `${q(6,10,3,2,"#fff")}${q(7,10,2,2,"#16161e")}${q(11,10,3,2,"#fff")}${q(12,10,2,2,"#16161e")}${q(7,10,1,1,"#fff")}${q(12,10,1,1,"#fff")}`;
+  face += `${q(6,12,2,1,"#f0a0a0")}${q(12,12,2,1,"#f0a0a0")}${q(9,13,2,1,fem ? "#d23a5a" : "#b0605a")}`;
+  // capelli e accessori
+  if (key === "ollama") front += `${q(5,7,10,2,"#f2f2f2")}${q(5,9,1,2,"#f2f2f2")}${q(14,9,1,2,"#f2f2f2")}${q(6,14,8,5,"#f4f4f8")}${q(7,19,6,1,"#e6e6ee")}${q(6,9,4,3,"none")}${q(6,9,3,1,"#2a2a2a")}${q(6,11,3,1,"#2a2a2a")}${q(11,9,3,1,"#2a2a2a")}${q(11,11,3,1,"#2a2a2a")}${q(9,10,2,1,"#2a2a2a")}`;
+  else if (key === "kilo") front += `${q(5,7,10,2,hr)}${q(5,8,10,1,"#f4c542")}${q(5,9,1,2,hr)}${q(14,9,1,2,hr)}${q(9,8,2,1,"#ff7a1a")}`;
+  else if (key === "codex") front += `${q(5,7,10,2,hr)}${q(5,9,1,2,hr)}${q(14,9,1,2,hr)}${q(4,6,12,1,"#4dd2ff")}${q(3,9,2,4,"#4dd2ff")}${q(15,9,2,4,"#4dd2ff")}${q(3,9,1,4,"#2a9ac8")}${q(16,9,1,4,"#2a9ac8")}`;
+  else if (key === "claude") front += `${q(5,7,10,2,hr)}${q(5,9,1,2,hr)}${q(14,9,1,2,hr)}${q(5,16,10,2,"#ff7a3a")}${q(11,17,3,5,"#e0602a")}${q(5,16,10,1,"#ffa070")}`;
+  else front += `${q(5,7,10,3,hr)}${q(5,10,2,4,hr)}${q(13,10,2,4,hr)}${q(6,7,3,1,shade(hr,1.25))}${q(6,9,1,1,"#3a2a4a")}${q(13,9,1,1,"#3a2a4a")}${q(13,6,3,2,"#ff4d8d")}${q(12,7,1,1,"#ff4d8d")}`;   // Agy: frangia, ciglia, fiocco
+  const armsY = 16;
+  const arms = `${q(3,armsY,2,5,bd,"arm")}${q(3,armsY,1,5,bdl,"arm")}${q(3,21,2,2,sk,"arm")}${q(15,armsY,2,5,bd,"arm")}${q(16,armsY,1,5,bdd,"arm")}${q(15,21,2,2,sk,"arm")}${q(3,20,2,1,"#fff","arm")}${q(15,20,2,1,"#fff","arm")}`;
+  const pants = fem ? sk : "#2b2d45";
+  const legL = `<g class="legL">${q(6,23,3,fem?2:2,pants)}${q(5,24,4,2,"#1a1a24")}${q(5,24,4,1,"#2c2c3c")}</g>`;
+  const legR = `<g class="legR">${q(11,23,3,fem?2:2,pants)}${q(11,24,4,2,"#1a1a24")}${q(11,24,4,1,"#2c2c3c")}</g>`;
+  return `<svg class="char" viewBox="0 0 80 104" shape-rendering="crispEdges">${back}${legL}${legR}${body}${arms}${face}${front}${hatSVG(hat, m)}</svg>`;
+}
+const DISP = {   // il dispatcher cambia look, nome e frasi con la stagione
+  winter: { name: "SANTA AGENTUS", cheer: "Ho ho ho!", R: "#d8262c", Rd: "#a81a20", Rl: "#f0484e", Wt: "#fff", Wd: "#dfe4f2", B: "#fff", Bd: "#dfe4f2", Hc: "#d8262c", Hd: "#a81a20", pom: "#fff", glasses: false,
+    lines: ["Merry coding, everyone!", "Wrapping this task with a bow.", "Have you been good this sprint?", "Let it snow, let it ship!", "Cookies and milk for the build?", "Nice list: all tests green."] },
+  autumn: { name: "HARVEST AGENTUS", cheer: "Harvest time!", R: "#c2662b", Rd: "#8f4519", Rl: "#e08a3f", Wt: "#7a4a2a", Wd: "#5e3a20", B: "#a56f3f", Bd: "#84552d", Hc: "#6b4423", Hd: "#4e3019", pom: "#e0702a", glasses: false,
+    lines: ["Time to harvest some bugs!", "Pumpkin spice and clean code.", "Rake the leaves, ship the build.", "Cozy weather for debugging.", "The crops are ready: take a task!", "Fall into a good commit."] },
+  summer: { name: "BEACH AGENTUS", cheer: "Surf's up!", R: "#1fb5b0", Rd: "#12807c", Rl: "#4fd8d3", Wt: "#ffe27a", Wd: "#e0b84a", B: "#e7c36a", Bd: "#c9a24c", Hc: "#e8c56a", Hd: "#c49a3c", pom: "#ff7a5a", glasses: true,
+    lines: ["Sun's out, tasks out!", "Catch the wave, merge the PR.", "Sunscreen on, deploy on.", "Beach break after this one.", "Hot code, cold drinks.", "Ride the wave of green tests."] },
+  spring: { name: "BLOSSOM AGENTUS", cheer: "Spring into action!", R: "#3aa655", Rd: "#277a3c", Rl: "#6fd18a", Wt: "#ffd1e6", Wd: "#e8a9c8", B: "#d9803a", Bd: "#b8651f", Hc: "#e8d27a", Hd: "#c4ab4c", pom: "#ff7aa8", glasses: false,
+    lines: ["Let's plant some fresh features!", "New buds, new builds.", "Bugs are blooming, let's weed.", "April showers bring green tests.", "Smell that? That's clean code.", "Time to grow this project."] }
+};
+const dsp = () => DISP[SEASON] || DISP.winter;
+function santaSVG() {   // Dispatcher: grande, tondo, barba; vestito a tema con la stagione
+  const D = dsp(), R = D.R, Rd = D.Rd, Rl = D.Rl, W = D.Wt, Wd = D.Wd;
+  let s = "";
+  s += `${q(7,24,8,2,"#15151c")}${q(17,24,8,2,"#15151c")}${q(8,24,6,1,"#2c2c3a")}${q(18,24,6,1,"#2c2c3a")}`;           // stivali
+  [[12,9,20],[13,7,22],[14,6,23],[15,6,23],[16,6,23],[17,6,23],[18,6,23],[19,6,23],[20,6,23],[21,7,22],[22,8,21],[23,9,20]].forEach(([y,x1,x2]) => s += q(x1,y,x2-x1+1,1,R));  // pancione
+  s += `${q(20,14,3,9,Rd)}${q(7,14,3,8,Rl)}${q(14,12,3,11,W)}${q(14,12,3,1,Wd)}${q(8,22,16,2,W)}${q(8,23,16,1,Wd)}`;     // bordo e orlo
+  s += `${q(6,17,20,2,"#15151c")}${q(14,17,4,2,"#f4c542")}${q(15,17,2,2,"#ffe27a")}`;                                    // cintura con fibbia
+  const arm = (x) => `${q(x,13,3,6,R,"arm")}${q(x,18,3,1,W,"arm")}${q(x,19,3,3,"#15151c","arm")}`;
+  s += arm(2) + arm(27);
+  s += `${q(10,3,12,9,"#f2c9a0")}${q(10,11,12,1,"#d9ac84")}${q(11,7,3,2,"#fff")}${q(12,7,2,2,"#16161e")}${q(18,7,3,2,"#fff")}${q(18,7,2,2,"#16161e")}${q(11,9,2,1,"#f09090")}${q(19,9,2,1,"#f09090")}${q(15,8,3,2,"#f08a8a")}`;
+  if (D.glasses) s += `${q(10,6,6,4,"#111")}${q(17,6,6,4,"#111")}${q(15,7,2,1,"#111")}${q(11,7,2,1,"#4a5a7a")}${q(18,7,2,1,"#4a5a7a")}`;   // occhiali da sole
+  s += `${q(9,9,14,2,D.B)}${q(8,11,16,4,D.B)}${q(9,15,14,2,D.B)}${q(11,17,10,1,D.Bd)}${q(12,13,8,1,D.Bd)}${q(13,12,6,1,"#c0392b")}`;       // barba e baffi
+  s += `${q(10,2,12,2,D.Hc)}${q(11,1,10,1,D.Hc)}${q(13,0,6,1,D.Hc)}${q(20,0,4,3,D.Hd)}${q(23,1,4,4,D.pom)}${q(9,3,14,2,W)}${q(10,4,12,1,Wd)}`;   // cappello a tema
+  return `<svg class="char" viewBox="0 0 120 104" shape-rendering="crispEdges">${s}</svg>`;
+}
+
+const LAPTOP = `<svg class="lt" width="62" height="44" viewBox="0 0 62 44" shape-rendering="crispEdges">
+  <rect x="8" y="2" width="46" height="30" fill="#2b2f45"/><rect class="scr" x="11" y="5" width="40" height="24"/>
+  <rect x="12" y="9" width="18" height="2" fill="#fff6"/><rect x="12" y="14" width="26" height="2" fill="#fff6"/><rect x="12" y="19" width="14" height="2" fill="#fff6"/>
+  <rect x="2" y="32" width="58" height="6" fill="#4b5170"/><rect x="24" y="33" width="14" height="2" fill="#2b2f45"/></svg>`;
+function treeSVG() {
+  const lights = [[70,70,"#ff4d4d"],[110,62,"#ffd24a"],[50,110,"#4dd2ff"],[95,100,"#ff4d4d"],[135,112,"#ffd24a"],[35,150,"#ffd24a"],
+                  [80,140,"#4dd2ff"],[120,150,"#ff4d4d"],[155,160,"#4dd2ff"],[60,185,"#ff4d4d"],[100,182,"#ffd24a"],[140,190,"#ff4d4d"],[85,40,"#4dd2ff"]];
+  return `<svg viewBox="0 0 190 215" width="150" height="170" shape-rendering="crispEdges">
+    <g class="star"><polygon points="95,2 101,18 118,18 104,28 110,45 95,34 80,45 86,28 72,18 89,18" fill="#ffe66a"/></g>
+    <polygon points="95,30 135,85 55,85" fill="#1f7a3d"/><polygon points="95,60 150,130 40,130" fill="#25914a"/>
+    <polygon points="95,95 168,180 22,180" fill="#2aa656"/><rect x="85" y="180" width="20" height="30" fill="#6b4a2f"/>
+    <path d="M60,78 Q95,100 130,78 M42,128 Q95,152 148,128 M28,176 Q95,204 162,176" stroke="#ffe27a" stroke-width="3" fill="none"/>
+    ${lights.map(l => `<circle class="tl" cx="${l[0]}" cy="${l[1]}" r="5" fill="${l[2]}"/>`).join("")}</svg>`;
+}
+const IGLOO = `<svg class="igloo" viewBox="0 0 90 50"><path d="M4 50 A41 44 0 0 1 86 50 Z" fill="#f2f8ff" stroke="#9db6e0" stroke-width="2"/>
+  <path d="M32 50 A13 16 0 0 1 58 50 Z" fill="#26324f"/><path d="M12 36h66M20 22h50" stroke="#c4d5f0" stroke-width="2"/></svg>`;
+
+const office = document.getElementById("office");
+const term = document.getElementById("terminal");
+const locksEl = document.getElementById("locks");
+const modeSel = document.getElementById("mode");
+const promptEl = document.getElementById("prompt");
+const els = {};
+let available = {}, order = [];
+// la scena e' disegnata a 1000x470 e si adatta a qualsiasi schermo (telefono compreso)
+const wrap = document.getElementById("scrollwrap");
+let FK = 1;
+function fit() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const portrait = w / h < 1.1;
+  const k = portrait ? Math.min(w / 640, h / 720, 1.3) : Math.min(w / 960, h / 460, 1.25);
+  const W = w / k, H = h / k; FK = k;
+  office.style.width = W + "px"; office.style.height = H + "px"; office.style.transform = `scale(${k})`;
+  office.classList.toggle("narrow", W < 800);
+  LAY = computeLayout(W, H, portrait);
+  place();
+}
+new ResizeObserver(fit).observe(wrap);   // vale anche per rotazione, barra del browser, tastiera
+
+const SEASONS = {
+  winter: { title: "🎄 AGENT HQ · POLO NORD", idle: "", at: "", hat: "santa" },
+  autumn: { title: "🍂 AGENT HQ · AUTUNNO", idle: "", at: "", hat: "beanie" },
+  summer: { title: "🏖️ AGENT HQ · ESTATE", idle: "", at: "", hat: "straw" },
+  spring: { title: "🌸 AGENT HQ · PRIMAVERA", idle: "", at: "", hat: "flower" }
+};
+const SERVER_IDLE = "Idle";
+function seasonNow() {
+  const o = localStorage.getItem("hq_season");
+  if (o && SEASONS[o]) return o;
+  const m = new Date().getMonth();                                  // stagioni meteorologiche (emisfero nord)
+  return m === 11 || m < 2 ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn";
+}
+let SEASON = seasonNow(), lastState = null;
+
+function leafTree(c) {     // albero d'autunno: tronco + chioma a macchie
+  const blobs = [[95,70,62,c[0]],[55,95,44,c[1]],[135,95,44,c[2]],[95,110,50,c[1]],[70,60,34,c[2]],[120,58,34,c[0]],[40,125,30,c[0]],[150,125,30,c[1]]];
+  return `<svg width="190" height="215" viewBox="0 0 190 215" shape-rendering="crispEdges"><rect x="84" y="120" width="22" height="95" fill="#6b4a2f"/><rect x="70" y="150" width="14" height="6" fill="#6b4a2f"/>
+    ${blobs.map(b => `<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="${b[3]}"/>`).join("")}</svg>`;
+}
+function cherrySVG() {
+  const blobs = [[150,90,80],[80,120,60],[220,120,60],[150,150,70],[100,70,46],[205,72,46],[50,160,34],[250,160,34]];
+  return `<svg width="300" height="300" viewBox="0 0 300 300" shape-rendering="crispEdges"><path d="M140 300 L150 160 L160 300 Z" fill="#6b4a38"/><path d="M150 200 L110 150 M150 190 L200 140" stroke="#6b4a38" stroke-width="8"/>
+    ${blobs.map((b, i) => `<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="${i % 2 ? "#ffb7cf" : "#ff9cbc"}"/>`).join("")}
+    ${[[110,100],[170,70],[200,130],[90,150],[150,120],[230,110],[130,180],[185,170]].map(f => `<circle cx="${f[0]}" cy="${f[1]}" r="6" fill="#fff0f5"/>`).join("")}</svg>`;
+}
+function palmSVG() {
+  return `<svg width="150" height="230" viewBox="0 0 150 230" shape-rendering="crispEdges"><path d="M70 230 Q82 150 74 90" stroke="#8a6a3a" stroke-width="12" fill="none"/>
+    <g fill="#2e9e4a"><path d="M74 90 Q30 60 6 90 Q40 76 74 96Z"/><path d="M74 90 Q40 30 14 40 Q50 46 74 92Z"/><path d="M74 90 Q74 20 100 6 Q86 46 76 92Z"/><path d="M74 90 Q118 40 144 56 Q108 62 76 94Z"/><path d="M74 90 Q120 80 140 108 Q106 90 74 98Z"/></g>
+    <circle cx="70" cy="98" r="7" fill="#7a4a1e"/><circle cx="82" cy="100" r="7" fill="#7a4a1e"/></svg>`;
+}
+function umbrellaSVG(c1, c2) {
+  let st = ""; for (let i = 0; i < 6; i++) st += `<path d="M${10 + i*22} 60 L${32 + i*22} 60 L${76 + (i-2.5)*3} 14 Z" fill="${i % 2 ? c2 : c1}"/>`;
+  return `<svg width="150" height="190" viewBox="0 0 150 190" shape-rendering="crispEdges"><rect x="72" y="40" width="6" height="150" fill="#6b4a2f"/>
+    <path d="M6 64 Q75 -20 144 64 Z" fill="${c1}"/><path d="M40 64 Q75 -10 110 64 Z" fill="${c2}"/><path d="M6 64 Q75 -20 144 64" stroke="#0003" stroke-width="3" fill="none"/></svg>`;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+function fallers(cls, n, colors) {
+  let h = '<div class="fall">';
+  for (let k = 0; k < n; k++) h += `<i class="${cls}" style="left:${rnd(0,100)}%;--dx:${rnd(-60,60)}px;--lc:${colors ? colors[k % colors.length] : "#fff"};animation-duration:${rnd(11,20)}s;animation-delay:${-rnd(0,20)}s"></i>`;
+  return h + "</div>";
+}
+
+function sceneHTML(season) {
+  if (season === "autumn") {
+    const cols = [["#e0702a", "#c8451e", "#f0b030"], ["#d9822b", "#e0502a", "#f4c542"], ["#c8451e", "#e89a2a", "#b8361a"]];
+    let t = ""; for (let i = 0; i < 5; i++) t += `<div class="atree" data-i="${i}" data-b="d" data-dy="-4">${leafTree(cols[i % 3])}</div>`;
+    return `<div class="sky"></div><div class="sun" style="background:#ffe9a8;box-shadow:0 0 60px 20px #ffd27a88"></div>
+      <div class="hill" style="background:#c8742a;left:-10%;width:60%"></div><div class="hill" style="background:#a8581f;left:35%;width:70%"></div>
+      <div class="ground"></div>${t}${fallers("lf", 9, ["#e0702a", "#c8451e", "#f0b030", "#b8361a"])}`;
+  }
+  if (season === "summer") {
+    let u = ""; for (let i = 0; i < 5; i++) u += `<div class="umb" data-u="${i}">${umbrellaSVG(i % 2 ? "#3a86ff" : "#e63946", "#fff")}</div>`;
+    return `<div class="sky"></div><div class="sun" style="background:#fff3a0;box-shadow:0 0 70px 30px #ffe97a99"></div>
+      <div class="cloud" style="top:12%;left:8%"></div><div class="cloud" style="top:20%;left:55%;transform:scale(.8)"></div>
+      <div class="sea"></div><div class="ground"></div>
+      <div class="palm" data-x="0.04" data-b="d" data-dy="30">${palmSVG()}</div><div class="palm" data-x="0.96" data-b="d" data-dy="30" style="transform:translate(-50%,-100%) scaleX(-1)">${palmSVG()}</div>${u}`;
+  }
+  if (season === "spring") {
+    let f = ""; const cs = ["#ff7aa8", "#fff", "#ffd84a", "#b48cff", "#ff5a5a", "#7ad0ff"];
+    for (let i = 0; i < 70; i++) f += `<i class="fl" style="--fc:${cs[i % cs.length]}" data-x="${rnd(0.01,0.99).toFixed(3)}" data-gy="${rnd(0.04,0.97).toFixed(3)}"></i>`;
+    return `<div class="sky"></div><div class="cloud" style="top:10%;left:12%"></div><div class="cloud" style="top:18%;left:60%;transform:scale(.75)"></div>
+      <div class="hill" style="background:#9be07a;left:-15%;width:70%"></div><div class="hill" style="background:#7ccb5a;left:30%;width:80%"></div>
+      <div id="cherry">${cherrySVG()}</div><div class="ground"></div>${f}${fallers("pt", 14)}`;
+  }
+  return `<div class="stars"></div><div class="aurora"></div><div class="moon"></div>
+    <div class="mount a"></div><div class="mount b"></div><div class="mount c"></div><div class="ground"></div>${IGLOO}<div id="tree">${treeSVG()}</div>`;
+}
+
+function pile(i) {
+  const cols = ["#d8262c", "#2f9e5b", "#3b82f6", "#f59e0b", "#a855f7"], c = k => cols[(i + k) % cols.length];
+  let inner;
+  if (SEASON === "autumn") inner = `<div class="pile-leaf"><i style="left:0;width:34px;height:14px;background:#e0702a"></i><i style="left:14px;width:36px;height:20px;background:#c8451e"></i><i style="left:6px;width:26px;height:10px;background:#f0b030"></i></div>`;
+  else if (SEASON === "summer") inner = `<div class="towel" style="--tc:${c(0)}"></div><div class="ball"></div>`;
+  else if (SEASON === "spring") inner = `<div class="basket"><i style="left:8px;--fc:#ff7aa8"></i><i style="left:20px;--fc:#ffd84a"></i><i style="left:30px;--fc:#fff"></i></div>`;
+  else inner = `<div class="box s" style="background:${c(0)}"></div><div class="box l" style="background:${c(1)}"></div><div class="box" style="background:${c(3)}"></div>`;
+  return `<div class="gifts" id="gifts-${i}">${inner}</div>`;
+}
+
+function place() {
+  if (!LAY || !order.length) return;
+  const L = LAY, q = sel => office.querySelector(sel), S = SEASON;
+  AS = Math.max(.62, Math.min(1, ISO.TW / 100)); office.style.setProperty("--as", AS);   // personaggi in scala con l'isola
+  office.style.setProperty("--ls", Math.max(.55, Math.min(.9, (L.box.w + L.box.d) * ISO.TW / 2 * .8 / 62)));   // portatile in scala con la scrivania
+  office.style.setProperty("--ht", (L.box.h * ISO.TH * 1.15 - 3) + "px");
+  office.style.setProperty("--H", L.H + "px");
+  const hz = L.horizon, fromBottom = L.H - hz;
+  office.querySelectorAll(".mount, .hill").forEach((m, i) => { m.style.bottom = fromBottom + "px"; m.style.height = hz * (S === "winter" ? [.55, .42, .62][i] : .32 + (i % 2) * .1) + "px"; });
+  const gr = q(".ground"); if (gr) gr.style.top = (S === "summer" ? hz + 54 : hz) + "px";
+  const st = q(".stars"); if (st) st.style.bottom = fromBottom + "px";
+  const au = q(".aurora"); if (au) au.style.height = hz * 0.9 + "px";
+  const ig = q(".igloo"); if (ig) { ig.style.top = (hz - 44) + "px"; ig.style.left = "8px"; }
+  const sa = q("#santa"); if (sa) { sa.style.left = L.santa.x + "px"; sa.style.top = L.santa.y + "px"; sa.style.zIndex = Math.round(L.santa.y - FOOT); }
+  const tr = q("#tree"); if (tr) { tr.style.left = L.tree.x + "px"; tr.style.top = L.tree.y + "px"; }
+  const sea = q(".sea"); if (sea) { sea.style.top = hz + "px"; sea.style.height = "58px"; }
+  const sun = q(".sun"); if (sun) { sun.style.left = (L.portrait ? .78 : .82) * L.W + "px"; sun.style.top = hz * 0.38 + "px"; }
+  const ch = q("#cherry"); if (ch) { ch.style.left = (L.portrait ? .5 : .76) * L.W + "px"; ch.style.top = (L.deskY - 20) + "px"; }
+  office.querySelectorAll("[data-b]").forEach(el => {            // alberi: uno dietro ogni scrivania
+    const i = el.dataset.i !== undefined ? +el.dataset.i : null;
+    el.style.left = (i !== null ? L.deskX[i] : (+el.dataset.x) * L.W) + "px";
+    el.style.top = (L.deskY + (+el.dataset.dy || 0)) + "px";
+  });
+  office.querySelectorAll(".umb").forEach(u => { u.style.left = L.deskX[+u.dataset.u] + "px"; u.style.top = (L.deskY - 6) + "px"; });
+  office.querySelectorAll(".fl").forEach(f => { f.style.left = (+f.dataset.x * L.W) + "px"; f.style.top = (hz + (+f.dataset.gy) * (L.H - hz - 6)) + "px"; });
+  order.forEach((a, i) => {
+    const e = els[a];
+    e.desk.style.left = L.deskX[i] + "px"; e.desk.style.top = (L.deskYs ? L.deskYs[i] : L.deskY) + "px"; e.desk.style.zIndex = Math.round(L.deskYs[i]);
+    const g = q("#gifts-" + i); if (g) { g.style.left = L.home[i].x + "px"; g.style.top = (L.home[i].y + 8) + "px"; }
+    const p = e.at === "desk" ? WORK(i) : HOME(i);        // riposiziona senza far camminare
+    e.px = p.x; e.py = p.y + p.dy; e.goal = null; e.root.classList.remove("walking"); if (e.at === "home") e.root.classList.add("home");
+    setAgentPos(e);
+  });
+}
+
+function buildOffice(agents) {
+  order = agents; office.innerHTML = ""; for (const k in els) delete els[k];
+  const S = SEASONS[SEASON];
+  office.className = "s-" + SEASON + (office.classList.contains("narrow") ? " narrow" : "");
+  document.getElementById("title").textContent = S.title; document.title = S.title.replace("AGENT HQ", "Agent HQ");
+  office.insertAdjacentHTML("beforeend", sceneHTML(SEASON));
+  agents.forEach((a, i) => {
+    const m = META[a];
+    office.insertAdjacentHTML("beforeend", pile(i) +
+      `<div class="desk" id="desk-${a}" style="--c:${m.color}"><div class="top"></div>${LAPTOP}<div class="lbl">${m.label}</div></div>`);
+  });
+  agents.forEach((a, i) => {
+    const m = META[a], d = document.createElement("div");
+    d.className = "agent home idle"; d.style.setProperty("--c", m.color);
+    d.innerHTML = `<div class="bubble">${S.idle}</div><div class="sprite"><div class="stormcloud">${[0,1,2,3,4].map(k=>`<i style="left:${8+k*14}px;animation-delay:${-k*.15}s"></i>`).join("")}</div>${charSVG(m, S.hat, a)}<div class="gift-hand"></div><div class="steam"><b>💢</b>${[0,1,2,3].map(k=>`<i style="left:${-16+k*9}px;--dx:${(k-1.5)*7}px;animation-delay:${-k*.25}s"></i>`).join("")}</div><div class="tears">${[0,1,2,3,4,5].map(k=>`<i style="left:${(k%2?44:17)+(k%3)*2}px;top:48px;animation-delay:${-k*.13}s"></i>`).join("")}</div></div>
+      <div class="name" style="color:${m.color}">${m.label}</div><div class="badge">${S.at}</div>`;
+    office.appendChild(d);
+    els[a] = { root: d, bubble: d.querySelector(".bubble"), badge: d.querySelector(".badge"), desk: document.getElementById("desk-" + a), at: "home", walkT: 0, x: 0, i };
+  });
+  const santa = document.createElement("div"); santa.className = "santa"; santa.id = "santa";
+  santa.innerHTML = `<div class="bubble" id="santa-bubble"></div><div class="sprite">${santaSVG()}</div><div class="name">${dsp().name}</div><div class="badge">dispatcher</div>`;
+  santa.onclick = () => { const D = dsp(), l = pick(D.lines); santaSay(`${D.cheer} ${l}`, 5000); speak("santa", `${D.cheer} ${l}`); };
+  office.appendChild(santa);
+  if (SEASON === "winter") {
+    const snow = document.createElement("div"); snow.className = "snowfall";
+    for (let k = 0; k < 45; k++) {
+      const f = document.createElement("i"); f.className = "flake";
+      f.style.left = Math.random() * 100 + "%"; f.style.setProperty("--dx", (Math.random() * 80 - 40) + "px");
+      f.style.animationDuration = 7 + Math.random() * 9 + "s"; f.style.animationDelay = -Math.random() * 14 + "s";
+      f.style.width = f.style.height = 3 + Math.random() * 4 + "px"; snow.appendChild(f);
+    }
+    office.appendChild(snow);
+  }
+  modeSel.innerHTML = `<option value="auto">🤖 Auto</option>` + agents.map(a => `<option value="${a}">→ ${META[a].label}</option>`).join("");
+  fit();
+  if (lastState) applyState(lastState);
+}
+
+function moveTo(a, where) {
+  const e = els[a]; if (e.at === where) return;
+  const p = where === "desk" ? WORK(e.i) : HOME(e.i);
+  e.at = where; e.goal = { x: p.x, y: p.y + p.dy }; e.bias = e.i % 2 ? 1 : -1;
+  e.root.classList.add("walking"); e.root.classList.remove("home");
+}
+function arrive(e) {
+  e.px = e.goal.x; e.py = e.goal.y; e.goal = null; setAgentPos(e);
+  e.root.classList.remove("walking"); e.root.style.setProperty("--f", 1);
+  if (e.at === "home") e.root.classList.add("home");
+}
+function physStep(ts) {                                        // gli agenti camminano da soli: le scrivanie sono solide, si aggirano con un leggero giro
+  requestAnimationFrame(physStep);
+  const dt = Math.min(.05, (ts - (physStep.last || ts)) / 1000); physStep.last = ts;
+  if (!LAY || !LAY.desks || !order.length || document.hidden) return;
+  const TW = ISO.TW, R = deskR(), M = R + TW * .3, sp = TW * 1.5, cs = LAY.desks.map(d => ({ x: d.x, y: d.y * 2 }));
+  for (const a of order) {
+    const e = els[a]; if (!e || !e.goal) continue;
+    const P = { x: e.px, y: (e.py - FOOT) * 2 }, G = { x: e.goal.x, y: (e.goal.y - FOOT) * 2 };
+    const dx = G.x - P.x, dy = G.y - P.y, dist = Math.hypot(dx, dy);
+    if (dist < 4) { arrive(e); continue; }
+    let vx = dx / dist, vy = dy / dist;
+    for (const c of cs) {
+      const rx = P.x - c.x, ry = P.y - c.y, dd = Math.hypot(rx, ry) || .001;
+      if (dd >= M) continue;
+      const nx = rx / dd, ny = ry / dd, into = vx * nx + vy * ny;
+      if (into >= 0 || dist < 12) continue;
+      let tx = -ny, ty = nx; const side = tx * dx + ty * dy, s = Math.abs(side) > .05 * dist ? Math.sign(side) : e.bias;
+      tx *= s; ty *= s; const w = clamp((M - dd) / (M - R), 0, 1);       // 0 = lontano, 1 = sul bordo: curva dolce attorno all'ostacolo
+      vx = vx * (1 - w) + tx * w; vy = vy * (1 - w) + ty * w; const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;
+    }
+    const step = Math.min(dist, sp * dt);
+    P.x += vx * step; P.y += vy * step;
+    for (const c of cs) { const rx = P.x - c.x, ry = P.y - c.y, dd = Math.hypot(rx, ry) || .001; if (dd < R) { P.x = c.x + rx / dd * R; P.y = c.y + ry / dd * R; } }   // mai dentro una scrivania
+    for (const b of order) { const o = els[b]; if (o === e) continue; const rx = P.x - o.px, ry = P.y - (o.py - FOOT) * 2, dd = Math.hypot(rx, ry); if (dd < TW * .42 && dd > .01) { P.x += rx / dd * (TW * .42 - dd) * .5; P.y += ry / dd * (TW * .42 - dd) * .5; } }
+    if (Math.abs(vx) > .25) e.root.style.setProperty("--f", vx < 0 ? -1 : 1);
+    e.px = P.x; e.py = P.y / 2 + FOOT; setAgentPos(e);
+  }
+}
+requestAnimationFrame(physStep);
+
+function applyState(st) {
+  lastState = st;
+  setTyping(Object.keys(st).filter(a => st[a].status === "working"));
+  for (const a in st) {
+    const e = els[a]; if (!e) continue;
+    const s = st[a], busy = s.status === "working" || s.status === "waiting";
+    moveTo(a, busy ? "desk" : "home");
+    e.desk.classList.toggle("on", s.status === "working" && e.at === "desk");
+    ["idle", "working", "waiting"].forEach(c => e.root.classList.toggle(c, s.status === c));
+    e.root.classList.toggle("off", available[a] === false);
+    const mood = s.mood || "";
+    if (mood !== e.mood) {
+      e.root.classList.toggle("error", mood === "error"); e.root.classList.toggle("broke", mood === "broke"); e.root.classList.toggle("annoyed", mood === "annoyed");
+      if (e.mood !== undefined && mood === "broke") speak(a, "I ran out of credit. I am so sad.");
+      else if (e.mood !== undefined && mood === "error") speak(a, "Something went wrong, it is not working.");
+      else if (e.mood !== undefined && mood === "annoyed") speak(a, s.bubble);
+      e.mood = mood;
+    }
+    if (s.status === "working" && e.st !== "working" && !mood) speak(a, "On it, getting to work.");
+    e.st = s.status;
+    e.bubble.textContent = available[a] === false ? "Not available on this PC" : (s.bubble === SERVER_IDLE ? SEASONS[SEASON].idle : s.bubble);
+    e.badge.textContent = s.status === "waiting" ? "waiting" : s.status === "working" ? "at laptop" : mood === "broke" ? "out of credit" : mood === "error" ? "error" : mood === "annoyed" ? "annoyed!" : SEASONS[SEASON].at;
+  }
+}
+
+function applyLocks(list) {
+  locksEl.innerHTML = list.length ? "" : `<span class="nolock">🔓 nessun file bloccato</span>`;
+  list.forEach(l => {
+    const s = document.createElement("span"); s.className = "lock";
+    s.textContent = `🔒 ${l.file} · ${META[l.agent].label}`; locksEl.appendChild(s);
+  });
+}
+
+
+const fmt = t => new Date(t * 1000).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
+async function loadDevices() {
+  const panel = document.getElementById("devpanel");
+  const r = await (await fetch("api/devices")).json();
+  panel.innerHTML = `<h3>📱 Dispositivi riconosciuti</h3>` + (r.devices.length ? r.devices.map(d =>
+    `<div class="dev"><b>${d.label}${d.id === r.me ? ' <span class="me">· questo</span>' : ""}<small>${d.ip} · ultimo accesso ${fmt(d.last)}</small></b>
+     <button onclick="revokeDev('${d.id}')">Scollega</button></div>`).join("") : "<div class='lg'>Nessuno (stai usando la porta locale).</div>") +
+    `<h3 style="margin-top:12px">Ultimi eventi</h3>` + r.log.slice().reverse().map(l => `<div class="lg">${fmt(l.t)} · ${l.text}</div>`).join("");
+}
+async function revokeDev(id) {
+  if (!confirm("Scollegare questo dispositivo?")) return;
+  await fetch("api/devices/revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+  loadDevices();
+}
+let MEM = { name: "Luca", notes: [] };
+const memPanel = document.getElementById("mempanel");
+const memJson = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
+function renderMem() {
+  if (memPanel.style.display !== "block") return;
+  const sel = `<select id="mem-scope"><option value="all">👥 Tutti</option>${order.map(a => `<option value="${a}">${META[a].label}</option>`).join("")}</select>`;
+  memPanel.innerHTML = `<h3>🧠 Memoria degli agenti</h3>
+    <div class="lg">Gli agenti ti chiamano così e hanno sempre in testa queste cose. In chat puoi scrivere anche “ricorda che…”, “ricorda a kilo che…”, “dimentica…”, “cosa ricordi?”.</div>
+    <div class="row"><span style="align-self:center">Mi chiamano</span><input id="mem-name" value="${esc(MEM.name || "").replace(/"/g, "&quot;")}" maxlength="30"><button id="mem-name-ok">Salva</button></div>
+    <div class="row">${sel}<input id="mem-text" placeholder="Cosa devono ricordare?" maxlength="400"><button id="mem-add">+</button></div>
+    ${MEM.notes.length ? MEM.notes.slice().reverse().map(n => `<div class="mnote"><span class="sc">${n.agent && n.agent !== "all" ? esc((META[n.agent] || {}).label || n.agent) : "TUTTI"}</span><span class="t">${esc(n.text)}</span><button data-id="${n.id}" title="Dimentica">✕</button></div>`).join("") : `<div class="lg">Ancora niente in memoria.</div>`}`;
+  document.getElementById("mem-name-ok").onclick = async () => { MEM = await memJson("api/memory/name", { name: document.getElementById("mem-name").value }); renderMem(); };
+  const add = async () => { const t = document.getElementById("mem-text").value.trim(); if (!t) return; MEM = await memJson("api/memory", { text: t, agent: document.getElementById("mem-scope").value }); renderMem(); };
+  document.getElementById("mem-add").onclick = add;
+  document.getElementById("mem-text").onkeydown = e => { if (e.key === "Enter") add(); };
+  memPanel.querySelectorAll(".mnote button").forEach(b => b.onclick = async () => { MEM = await memJson("api/memory/delete", { id: b.dataset.id }); renderMem(); });
+}
+document.getElementById("membtn").onclick = async () => {
+  memPanel.style.display = memPanel.style.display === "block" ? "none" : "block";
+  if (memPanel.style.display === "block") { try { MEM = await (await fetch("api/memory")).json(); } catch (e) {} renderMem(); }
+};
+const greetName = (c) => (MEM.name && Math.random() < .5) ? c.replace(/[!.\s]*$/, `, ${MEM.name}!`) : c;   // Santa a volte chiama l'utente per nome
+document.getElementById("devbtn").onclick = () => {
+  const p = document.getElementById("devpanel");
+  p.style.display = p.style.display === "block" ? "none" : "block";
+  if (p.style.display === "block") { memPanel.style.display = "none"; loadDevices(); }
+};
+
+// ===== CHAT: bolle chiare, i messaggi dello stesso agente si accumulano in una sola bolla =====
+let lastMsg = null, typingEl = null;
+const ICON = { you: "🧑", ollama: "🦙", kilo: "⚡", codex: "💻", claude: "🧠", agy: "🔍" };
+function put(el) { typingEl && typingEl.parentNode === term ? term.insertBefore(el, typingEl) : term.appendChild(el); }
+function mkMsg(agent, cls) {
+  const m = META[agent], d = document.createElement("div");
+  d.className = "msg " + cls; d.style.setProperty("--c", m ? m.color : "#7aa2ff");
+  return d;
+}
+const deco = (t) => esc(t)
+  .replace(/\b([\w./-]+\.(?:jsx?|tsx?|py|css|html|json|md|txt|yml|yaml|bat|ps1))\b/g, '<span class="cf">📄 $1</span>')
+  .replace(/\b(\d+(?:\.\d+)?%)/g, '<span class="yel">$1</span>')
+  .replace(/\b(done|fixed|completed|finished|created|added|changed|updated|found)\b/gi, '<span class="cg">$1</span>')
+  .replace(/\b(error|failed|stuck|slow|couldn't|cannot|none)\b/gi, '<span class="cr">$1</span>');
+const sysIcon = (t, err) => err ? "❌" : /^Dispatch/.test(t) ? "🎯" : /passes the task|Handing/.test(t) ? "🔄" : /^to \w+:/.test(t) ? "💬" : /project folder/.test(t) ? "📁" : /Too slow|Timed out/.test(t) ? "🐌" : /Waiting for/.test(t) ? "⏳" : "✨";
+const hhmm = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function addLog(agent, text, kind) {
+  kind = kind || "out";
+  if (kind === "sys" && /^\$ /.test(text)) return;                       // niente righe di comando tecniche nella chat
+  const near = term.scrollHeight - term.scrollTop - term.clientHeight < 90;
+  const label = agent === "you" ? "You" : (META[agent]?.label || agent);
+  if (kind === "out" && lastMsg && lastMsg.agent === agent && lastMsg.el.isConnected && Date.now() - lastMsg.t < 30000) {
+    lastMsg.lines.push(text); if (lastMsg.lines.length > 60) lastMsg.lines.shift();
+    lastMsg.body.innerHTML = deco(lastMsg.lines.join("\n")); lastMsg.t = Date.now();
+  } else {
+    let d;
+    if (kind === "user") {
+      d = mkMsg("you", "user"); d.innerHTML = `<div class="av">${ICON.you}</div><div class="col"><div class="who">You<span class="tm">${hhmm()}</span></div><div class="bub"></div></div>`;
+      d.querySelector(".bub").innerHTML = deco(text); lastMsg = null;
+    } else if (kind === "sys" || kind === "err") {
+      d = mkMsg(agent, "sys" + (kind === "err" ? " err" : "")); d.innerHTML = `<div class="bub"></div>`;
+      const dm = /^Dispatch → (\w+)\s+·\s+importance (\d)\/5\s+·\s+difficulty (\d)\/5\s+·\s+(.*)$/.exec(text);
+      if (dm) d.querySelector(".bub").innerHTML = `🎯 ${esc(label)} · Dispatch → ${nameHtml(dm[1].toLowerCase())} · <span class="yel">importance ${dm[2]}/5 · difficulty ${dm[3]}/5</span> · ${esc(dm[4])}`;
+      else d.querySelector(".bub").innerHTML = `${sysIcon(text, kind === "err")} ` + (agent !== "you" ? `<b style="color:${META[agent]?.color || "#9aa3d6"}">${esc(label)}</b> · ` : "") + deco(text);
+      lastMsg = null;
+    } else {
+      d = mkMsg(agent, "bot");
+      d.innerHTML = `<div class="av">${ICON[agent] || "🤖"}</div><div class="col"><div class="who">${ICON[agent] || "🤖"} ${label}<span class="tm">${hhmm()}</span></div><div class="bub"></div></div>`;
+      const body = d.querySelector(".bub"); body.innerHTML = deco(text);
+      lastMsg = { agent, el: d, body, lines: [text], t: Date.now() };
+    }
+    put(d);
+  }
+  if (kind !== "sys") {
+    document.getElementById("termlast").textContent = label + ": " + text;
+    const tw = document.getElementById("termwrap"); tw.classList.remove("ping"); void tw.offsetWidth; tw.classList.add("ping");
+  }
+  while (term.childElementCount > 400) term.removeChild(term.firstChild);
+  if (near || kind === "user") term.scrollTo({ top: term.scrollHeight, behavior: "smooth" });
+}
+function setTyping(names) {   // "X sta lavorando..." con puntini animati, sempre in fondo alla chat
+  if (!names.length) { if (typingEl) { typingEl.remove(); typingEl = null; } return; }
+  if (!typingEl) { typingEl = document.createElement("div"); typingEl.className = "msg bot typing"; term.appendChild(typingEl); }
+  const a = names[0], m = META[a];
+  typingEl.style.setProperty("--c", m ? m.color : "#7aa2ff");
+  typingEl.innerHTML = `<div class="av">${ICON[a] || "🤖"}</div><div class="col"><div class="who">${names.map(n => META[n]?.label || n).join(" + ")} ${names.length > 1 ? "are" : "is"} working</div><div class="bub dots"><i></i><i></i><i></i></div></div>`;
+  if (term.scrollHeight - term.scrollTop - term.clientHeight < 90) term.scrollTo({ top: term.scrollHeight, behavior: "smooth" });
+}
+
+// ===== SANTA AGENTUS: il distributore dei task =====
+let santaT = 0;
+function santaSay(text, ms = 7000) {
+  const b = document.getElementById("santa-bubble"); if (!b) return;
+  b.innerHTML = text; b.classList.add("show"); clearTimeout(santaT);
+  santaT = setTimeout(() => b.classList.remove("show"), ms);
+}
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const esc = (t) => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function nameHtml(a) { const mm = META[a]; return `<b style="color:${mm ? mm.color : "#fff"}">${esc(mm ? mm.label : a)}</b>`; }
+function onDispatch(m) {
+  const D = dsp(), lbl = META[m.agent]?.label || m.agent, line = pick(D.lines);
+  if (m.handoff) { santaSay(`Passing the ball → ${nameHtml(m.agent)}\n${esc(line)}`, 8000); speak("santa", `${META[m.by]?.label || m.by} is stuck. ${lbl}, please take over. ${line}`); return; }
+  const cheer = greetName(D.cheer);
+  santaSay(`${esc(cheer)} → ${nameHtml(m.agent)}\n<span class="yel">priority ${m.importance}/5 · difficulty ${m.difficulty}/5</span>\n${esc(line)}`, 9000);
+  speak("santa", `${cheer} ${lbl}, this one is yours. ${line}`);
+}
+setInterval(() => {   // ogni tanto una frase a tema anche senza task (solo fumetto, niente voce)
+  const b = document.getElementById("santa-bubble");
+  if (b && !b.classList.contains("show") && Math.random() < 0.5 && !document.hidden) santaSay(pick(dsp().lines), 6000);
+}, 45000);
+
+// ===== USAGE: quanto credito resta a ogni agente (lo usa il direttore per scegliere) =====
+let usageData = {};
+function renderUsage() {
+  const box = document.getElementById("usagerows"); if (!box) return;
+  box.innerHTML = ["claude", "codex", "agy", "kilo"].map(a => {
+    const u = usageData[a] || {}, left = u.left, has = left !== null && left !== undefined;
+    const col = !has ? "#6b7399" : left <= 10 ? "#ff5a5a" : left <= 35 ? "#f4c542" : "#4ade80";
+    const cool = u.cool ? ` · resting ${Math.ceil(u.cool / 3600)}h` : "";
+    return `<div class="urow2"><div class="uh"><b style="color:${META[a].color}">${META[a].label}</b><span>${has ? left + "% free" : "—"}</span></div>
+      <div class="ubar"><i style="width:${has ? left : 0}%;background:${col}"></i></div><div class="ud">${u.detail || "not read yet"}${cool}</div></div>`;
+  }).join("");
+}
+let usageBusy = false;
+async function refreshUsage() {
+  if (usageBusy) return; usageBusy = true;
+  const btn = document.getElementById("usagerefresh"); btn.textContent = "Reading…"; btn.disabled = true;
+  try { usageData = await (await fetch("api/usage/refresh", { method: "POST" })).json(); renderUsage(); }
+  catch (e) { /* resta quello salvato */ }
+  usageBusy = false; btn.textContent = "↻ Check real usage now"; btn.disabled = false;
+}
+document.getElementById("usagerefresh").onclick = refreshUsage;
+document.getElementById("usagebtn").onclick = () => { const pn = document.getElementById("usagepanel"); pn.classList.toggle("open"); if (pn.classList.contains("open")) refreshUsage(); };
+
+// ===== VOCE, MUSICHETTA E NOTIFICHE =====
+let voiceOn = localStorage.getItem("hq_voice") === "1";
+const VOICE_PROFILE = {   // ogni agente ha il suo timbro: voce diversa se il telefono ne ha, altrimenti tono e velocita'
+  ollama: { pitch: .75, rate: .92, v: 0 }, kilo: { pitch: 1.45, rate: 1.1, v: 1 }, codex: { pitch: 1.0, rate: 1.0, v: 2 },
+  claude: { pitch: .9, rate: .95, v: 3 }, agy: { pitch: 1.7, rate: 1.15, v: 4 }
+};
+let itVoices = [];
+function loadVoices() {
+  const all = speechSynthesis.getVoices();
+  itVoices = all.filter(v => /^it/i.test(v.lang));
+  if (!itVoices.length) itVoices = all;
+}
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+let voiceQ = [], voicePlaying = false;
+function speak(agent, text) {
+  if (!voiceOn || !text) return;
+  text = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").trim(); if (!text) return;
+  if (voiceQ.length > 3) voiceQ.shift();            // niente coda di frasi vecchie
+  voiceQ.push({ agent, text }); nextVoice();
+}
+function nextVoice() {
+  if (voicePlaying || !voiceQ.length) return;
+  const { agent, text } = voiceQ.shift(); voicePlaying = true;
+  const done = () => { voicePlaying = false; nextVoice(); };
+  const a = new Audio("api/tts?agent=" + agent + "&text=" + encodeURIComponent(text));
+  a.onended = done;
+  a.onerror = () => fallbackSpeak(agent, text, done);      // server voce non raggiungibile: voce del telefono
+  a.play().catch(() => fallbackSpeak(agent, text, done));
+}
+function fallbackSpeak(agent, text, done) {
+  if (!("speechSynthesis" in window)) return done();
+  const p = VOICE_PROFILE[agent] || { pitch: 1, rate: 1, v: 0 }, u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.pitch = p.pitch; u.rate = p.rate; if (itVoices.length) u.voice = itVoices[p.v % itVoices.length];
+  u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+}
+
+let actx = null;
+function audio() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); return actx; }
+function tone(f, t0, dur, type, vol, overtones) {
+  const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + .05);
+  if (overtones) overtones.forEach(([m, v]) => tone(f * m, t0, dur * .7, "sine", vol * v));
+}
+const N = { C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, G5: 784, A5: 880, C6: 1046.5, E6: 1318.5 };
+function jingle(season) {
+  const t = audio().currentTime + .05, bell = [[2.76, .35], [5.4, .18], [1, .0]];
+  if (season === "winter") {            // campanelle da slitta: "Jingle Bells"
+    const seq = [["E5", 0], ["E5", .22], ["E5", .44], ["E5", .85], ["E5", 1.07], ["E5", 1.29], ["E5", 1.7], ["G5", 1.92], ["C5", 2.14], ["D5", 2.36], ["E5", 2.58]];
+    seq.forEach(([n, d]) => tone(N[n], t + d, .9, "sine", .22, bell));
+    for (let i = 0; i < 14; i++) tone(2800 + Math.random() * 1400, t + i * .2, .12, "triangle", .05);   // sonagli
+  } else if (season === "autumn") {     // marimba morbida, pentatonica calda
+    [["A4", 0], ["C5", .2], ["E5", .4], ["D5", .65], ["C5", .85], ["A4", 1.1], ["E5", 1.4]].forEach(([n, d]) => tone(N[n], t + d, .7, "triangle", .2, [[2, .3], [4, .08]]));
+  } else if (season === "summer") {     // ukulele allegro, pizzicati brillanti
+    [["G4", 0], ["C5", .15], ["E5", .3], ["G5", .45], ["E5", .75], ["C5", .9], ["G5", 1.1], ["A5", 1.3], ["G5", 1.5]].forEach(([n, d]) => tone(N[n], t + d, .35, "sawtooth", .08, [[2, .25]]));
+  } else {                              // primavera: uccellini e campanellini
+    for (let i = 0; i < 5; i++) { const b = t + i * .28, f = 2200 + Math.random() * 1200;
+      for (let k = 0; k < 4; k++) tone(f + k * 260 * (k % 2 ? 1 : -1), b + k * .045, .07, "sine", .12); }
+    [["E5", 1.5], ["G5", 1.7], ["C6", 1.9]].forEach(([n, d]) => tone(N[n], t + d, .8, "sine", .18, bell));
+  }
+}
+
+const voiceBtn = document.getElementById("voicebtn"), pushBtn = document.getElementById("pushbtn");
+function paintVoice() { voiceBtn.textContent = voiceOn ? "🔊 Voce" : "🔇 Voce"; voiceBtn.classList.toggle("on", voiceOn); }
+paintVoice();
+voiceBtn.onclick = () => {
+  voiceOn = !voiceOn; localStorage.setItem("hq_voice", voiceOn ? "1" : "0"); paintVoice();
+  if (voiceOn) { audio(); loadVoices(); jingle(SEASON); speak("claude", "Voce attivata. Ti racconto cosa fanno gli elfi."); } else { voiceQ = []; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+};
+
+async function setupPush(interactive) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) { if (interactive) alert("Questo browser non supporta le notifiche push (su iPhone installa prima la pagina nella schermata Home)."); return; }
+  try {
+    const reg = await navigator.serviceWorker.register("sw.js");
+    if (Notification.permission === "default" && interactive) await Notification.requestPermission();
+    if (Notification.permission !== "granted") { if (interactive) alert("Permesso notifiche negato: abilitalo dalle impostazioni del sito."); return; }
+    const { key } = await (await fetch("api/push/key")).json();
+    const b64 = key.replace(/-/g, "+").replace(/_/g, "/"), raw = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
+    await fetch("api/push/sub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
+    localStorage.setItem("hq_push", "1"); pushBtn.textContent = "🔔 Notifiche ✓"; pushBtn.classList.add("on");
+    if (interactive) { jingle(SEASON); fetch("api/push/test", { method: "POST" }); }
+  } catch (e) { if (interactive) alert("Notifiche non attivate: " + e.message); }
+}
+pushBtn.onclick = () => setupPush(true);
+if (localStorage.getItem("hq_push") === "1") setupPush(false);
+
+const seasonSel = document.getElementById("season");
+seasonSel.value = localStorage.getItem("hq_season") || "auto";
+seasonSel.onchange = () => {
+  if (seasonSel.value === "auto") localStorage.removeItem("hq_season"); else localStorage.setItem("hq_season", seasonSel.value);
+  SEASON = seasonNow(); if (order.length) buildOffice(order);
+};
+document.getElementById("termhead").onclick = () => { document.getElementById("termwrap").classList.toggle("open"); term.scrollTop = term.scrollHeight; };
+wrap.addEventListener("pointerdown", () => document.getElementById("termwrap").classList.remove("open"));   // tocco sulla scena = chiude la chat
+
+let ws;
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname.replace(/[^/]*$/, "") + "ws");
+  ws.onopen = () => document.getElementById("conn").classList.add("on");
+  ws.onclose = () => { document.getElementById("conn").classList.remove("on"); setTimeout(connect, 1500); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "init") {
+      available = m.available;
+      if (!Object.keys(els).length) buildOffice(m.agents);
+      if (m.memory) MEM = m.memory;
+      applyState(m.state); paintStop(m.state); applyLocks(m.locks); usageData = m.usage || {}; renderUsage();
+    } else if (m.type === "state") { applyState(m.state); paintStop(m.state); }
+    else if (m.type === "locks") applyLocks(m.locks);
+    else if (m.type === "memory") { MEM = m.memory; renderMem(); }
+    else if (m.type === "dispatch") onDispatch(m);
+    else if (m.type === "usage") { usageData = m.usage; renderUsage(); }
+    else if (m.type === "log") addLog(m.agent, m.text, m.kind);
+    else if (m.type === "done") { if (voiceOn && m.ok) { jingle(SEASON); setTimeout(() => speak(m.agent, m.summary || "All done."), 1800); } else if (voiceOn) jingle(SEASON); }
+  };
+}
+
+const ta = promptEl;
+function grow() { ta.style.height = "40px"; const sh = ta.scrollHeight + 2; ta.style.height = Math.min(sh, 132) + "px"; ta.style.overflowY = sh > 132 ? "auto" : "hidden"; }   // cresce col testo, poi scorre
+ta.addEventListener("input", grow);
+function send() {
+  const t = ta.value.trim(); if (!t || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: "task", prompt: t, mode: modeSel.value }));
+  ta.value = ""; grow();
+}
+document.getElementById("send").onclick = send;
+const stopBtn = document.getElementById("stop");
+stopBtn.onclick = () => { if (ws.readyState === 1) ws.send(JSON.stringify({ type: "stop" })); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && stopBtn.classList.contains("show") && document.activeElement !== ta) stopBtn.click(); });
+function paintStop(st) { stopBtn.classList.toggle("show", Object.values(st).some(s => s.status === "working" || s.status === "waiting")); }
+// PC: Invio invia (Maiusc+Invio = a capo). Telefono: Invio va a capo, si invia col tasto ➤
+const touch = matchMedia("(pointer: coarse)").matches;
+ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !touch) { e.preventDefault(); send(); } });
+// ===== MONDO ISOMETRICO: isola fluttuante con luce, ambiente e fisica (canvas a mezza risoluzione = look pixel art) =====
+const ISO = { cv: null, cx: null, c2: null, x2: null, W: 0, H: 0, N: 10, TW: 80, TH: 40, ox: 0, oy: 0, zt: .9, t: 0, last: 0, balls: [], parts: [], crit: [], props: [], obst: [], gust: 0, season: "", ag: [], rainUntil: 0, nextRain: 22, rip: [], clouds: [], rocks: [], flies: [], sx: 1 };
+const RND = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const hsh = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+window.PXG = (gx, gy, z = 0) => PX(gx, gy, z);
+const PX = (gx, gy, z = 0) => [ISO.ox + (gx - gy) * ISO.TW / 2, ISO.oy + (gx + gy) * ISO.TH / 2 - z * ISO.TH * 1.15];
+const GX = (sx, sy) => { const a = (sx - ISO.ox) / (ISO.TW / 2), b = (sy - ISO.oy) / (ISO.TH / 2); return [(a + b) / 2, (b - a) / 2]; };
+const WP = (u, ds) => { const s = ISO.N + ds; return [(s + u) / 2, (s - u) / 2]; };   // (u = sinistra/destra, ds = indietro/avanti) -> coordinate di mondo
+const TH_ = {
+  winter: { sky: ["#070d2e", "#15246a", "#3b5fae"], g: ["#eef4ff", "#e3ecfb"], spk: "#ffffff", water: ["#bfe6fa", "#a3d4f0"], wall: ["#86a2d0", "#667fb4"], lip: "#f6faff", tint: "rgba(40,70,170,.14)", ball: ["#f4f8ff", "#b9c8e6"] },
+  autumn: { sky: ["#2a1450", "#a0405a", "#f09a52"], g: ["#9c7c3e", "#8e7036"], spk: "#d2a64c", water: ["#4a8ab0", "#3a7098"], wall: ["#5e3f22", "#472c1a"], lip: "#c08c36", tint: "rgba(255,130,50,.12)", ball: ["#ff8a1e", "#c25a0c"] },
+  summer: { sky: ["#2a86de", "#5fb8f0", "#bde8ff"], g: ["#f3de9b", "#ead088"], spk: "#d9bd6a", water: ["#27aaea", "#1c90d8"], wall: ["#cfa966", "#ad8a4c"], lip: "#f8e8b0", tint: "rgba(255,230,160,.07)", ball: ["#ff4a4a", "#c02020"] },
+  spring: { sky: ["#6db8ee", "#9fd6f8", "#e3f5ff"], g: ["#80d26c", "#72c55f"], spk: "#4fa044", water: ["#52b8ea", "#40a2d6"], wall: ["#8c6c46", "#6f5336"], lip: "#6fc45a", tint: "rgba(255,255,225,.05)", ball: ["#ff9ac8", "#d0609a"] }
+};
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+
+function isoLayout(W, H, portrait) {                      // calcola isola e posizioni: 5 scrivanie ad arco (2 + 1 + 2), casette in fila, Santa in basso al centro
+  const I = ISO, N = I.N = 10, mtop = 102, mbot = 44 / (FK || 1);
+  I.TW = portrait ? Math.min(W / 6.4, (H - mtop - mbot) / 6.2) : Math.min(W * .97 / N, (H - mtop - mbot) / 6.2); I.TH = I.TW / 2; I.ox = W / 2;
+  I.oy = mtop + Math.max(0, (H - mtop - mbot - 6.12 * I.TW) * .45);
+  const L = { W, H, portrait, horizon: H * .3 }, at = (u, ds) => { const [gx, gy] = WP(u, ds), p = PX(gx, gy); return { x: p[0], y: p[1], gx, gy }; };
+  const sc = portrait ? .78 : 1;
+  L.box = portrait ? { w: 1, d: .5, h: .5 } : { w: 1.2, d: .6, h: .55 };
+  L.desks = [[-5.8, -1.8], [-2.9, -4.4], [0, -5.6], [2.9, -4.4], [5.8, -1.8]].map(([u, ds]) => at(u * sc, ds));
+  L.deskX = L.desks.map(d => d.x); L.deskYs = L.desks.map(d => d.y); L.deskY = L.deskYs[0];
+  L.home = [[-4.4, 3.2], [-2.3, 2.2], [0, 1.6], [2.3, 2.2], [4.4, 3.2]].map(([u, ds]) => at(u * sc, ds));
+  const tr = portrait ? at(-4.4, 5.2) : at(-7, 2.6), sa = at(0, 8);
+  L.tree = { x: tr.x, y: tr.y, gx: tr.gx, gy: tr.gy }; L.santa = { x: sa.x, y: sa.y };
+  return L;
+}
+function isoBuild() {                                      // cose fisse della stagione: ostacoli, oggetti, animaletti, nuvole
+  const I = ISO, N = I.N, r = RND(5 + Math.round(I.TW)), S = SEASON, P = I.portrait, f = (u, ds, pu, pds) => P ? WP(pu, pds) : WP(u, ds);
+  I.obst = []; I.props = []; I.crit = []; I.balls = []; I.parts = []; I.rip = []; I.rainUntil = 0; I.nextRain = 20;
+  const add = (gx, gy, kind, o = {}) => { I.props.push({ gx, gy, kind, ...o }); if (o.r) I.obst.push({ x: gx, y: gy, r: o.r }); };
+  const tr = LAY && LAY.tree ? [LAY.tree.gx, LAY.tree.gy] : WP(-8, 0);
+  I.pond = null; const nearPond = () => false;
+  const trp = P ? [LAY.tree.gx, LAY.tree.gy] : tr, rt = P ? WP(4.4, 5.2) : WP(7.2, 2.6);
+  const set = {
+    winter: () => { add(tr[0], tr[1], "xtree", { r: .35 }); add(...rt, "snowman", { r: .35 }); add(...f(-4.2, 4.6, -4.4, 3.4), "pine", { r: .3 }); add(...f(4.2, 4.6, 5.6, 4), "pine", { r: .3 }); add(...f(-7.8, -.2, -5.6, 1), "pine", { r: .3 }); add(...f(7.9, -.2, 5.8, 1), "pine", { r: .3 });
+      [[.7, 1.1, "#e8333a"], [1.3, .6, "#3a7bff"], [.5, 1.8, "#2fb36a"]].forEach(([dx, dy, c]) => add(tr[0] + dx, tr[1] + dy, "gift", { c })); },
+    autumn: () => { add(tr[0], tr[1], "atree", { r: .4 }); add(...rt, "atree", { r: .4, cols: 1 }); add(...f(-4.2, 4.6, -4.4, 3.4), "pumpkin", { r: .3 }); add(...f(4.5, 4.4, 5.6, 4), "pumpkin", { r: .26 }); add(...f(5.3, 4.9, 5.2, 5.2), "pumpkin", { r: .28 }); add(...f(-5.4, 3.6, -3.6, 4.6), "hay", { r: .5 }); add(...f(-7.4, -.4, -5.4, .6), "lamp", { r: .15 }); add(...f(7.5, -.4, 5.6, .6), "lamp", { r: .15 }); },
+    summer: () => { add(tr[0], tr[1], "palm", { r: .3 }); add(...rt, "palm", { r: .3 }); add(...f(-4.4, 4.4, -4.4, 3.4), "umbrella", { r: .2 }); add(...f(4.4, 4.4, 5.6, 4), "umbrella", { r: .2, c2: 1 }); add(...f(2.4, 5.4, 2.6, 6), "castle", { r: .45 }); add(...f(-7.6, -.2, -5.4, 1), "board", { r: .2 }); add(...f(7.7, -.2, 5.6, 1), "board", { r: .2, c2: 1 }); },
+    spring: () => { add(tr[0], tr[1], "ctree", { r: .4 }); add(...rt, "ctree", { r: .4, small: 1 }); add(...f(-4, 4.8, -4.2, 3.6), "shroom", { r: .2 }); add(...f(4, 4.8, 5.4, 4), "shroom", { r: .2, c2: 1 }); for (let i = 0; i < 30; i++) { const p = WP((r() - .5) * 18, (r() - .5) * 15); if (p[0] > .6 && p[1] > .6 && p[0] < N - .6 && p[1] < N - .6) add(p[0], p[1], "flower", { c: ["#ff7aa8", "#ffd84a", "#ffffff", "#ff9a5a", "#c79bff"][i % 5], ph: r() * 6 }); } }
+  };
+  set[S]();
+  if (LAY && LAY.desks) LAY.desks.forEach(d => I.obst.push({ x: d.gx, y: d.gy, r: .62, h: .9 }));   // le scrivanie fermano le palle basse
+  const kinds = { winter: "penguin", autumn: "hedgehog", summer: "crab", spring: "bunny" };
+  for (let i = 0; i < 2; i++) I.crit.push({ k: kinds[S], x: 2 + r() * (N - 4), y: 2 + r() * (N - 4), z: 0, vz: 0, tx: 5, ty: 5, wait: r() * 2, face: 1, ph: r() * 6 });
+  for (let i = 0; i < 3; i++) addBall(2 + r() * 6, 2 + r() * 6, 3 + r() * 3);
+  const mk = (n, s0, s1, y0, y1, v0, v1, al) => Array.from({ length: n }, () => ({ k: puffs(Math.floor(r() * 1e6)), x: r() * (I.W + 300) - 150, y: y0 + r() * (y1 - y0), s: s0 + r() * (s1 - s0), v: v0 + r() * (v1 - v0), a: al }));
+  I.clFar = mk(6, .45, .75, I.H * .08, I.H * .42, 2, 4, .6); I.clMid = mk(5, .85, 1.25, I.H * .14, I.H * .52, 5, 9, .92);
+  I.clSea = mk(10, 1.7, 2.6, I.H * .93, I.H * 1.03, 3, 6, 1);
+  I.clFront = mk(3, 1.4, 2, I.oy + 5.6 * I.TW, I.oy + 6.5 * I.TW, 9, 15, .96);
+  if (LAY && LAY.desks && LAY.box) order.forEach((a, i) => {            // una scrivania = un elemento con il suo canvas e la sua profondita'
+    const el = els[a] && els[a].desk; if (!el) return;
+    let cv = el.querySelector(".dcv"); if (!cv) { cv = document.createElement("canvas"); cv.className = "dcv"; el.prepend(cv); }
+    const B = LAY.box, TW = I.TW, TH = I.TH, hh = B.h * TH * 1.15, cw = Math.ceil((B.w + B.d) * TW / 2) + 14, chh = Math.ceil(hh + (B.w + B.d) * TH / 2) + 14, cx = cw / 2, cy = 7 + hh + (B.w + B.d) * TH / 4;
+    cv.width = Math.ceil(cw / 2); cv.height = Math.ceil(chh / 2); cv.style.width = cw + "px"; cv.style.height = chh + "px"; cv.style.left = -cx + "px"; cv.style.top = -cy + "px";
+    const c = cv.getContext("2d"); c.setTransform(.5, 0, 0, .5, 0, 0); c.clearRect(0, 0, cw, chh);
+    const pr = (gx, gy, z = 0) => [cx + (gx - gy) * TW / 2, cy + (gx + gy) * TH / 2 - z * TH * 1.15];
+    box(c, -B.w / 2, -B.d / 2, B.w, B.d, B.h, SEASON === "summer" ? ["#d9b073", "#b78d52", "#98733c"] : ["#a47a52", "#85603a", "#6a4a2a"], pr);
+    poly(c, [pr(-B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h - .07), pr(-B.w / 2, B.d / 2, B.h - .07)], "rgba(0,0,0,.18)");   // bordo del piano
+  });
+  I.isl = [[.07, .3, .9], [.92, .2, .7], [.14, .66, .6], [.9, .6, 1]].map(([fx, fy, s]) => ({ x: fx * I.W, y: fy * I.H, s, ph: r() * 6 }));
+  I.flies = Array.from({ length: 12 }, () => ({ x: 1 + r() * (N - 2), y: 1 + r() * (N - 2), z: .6 + r() * 1.5, a: r() * 6.3, ph: r() * 6.3 }));
+}
+function addBall(x, y, z) { if (ISO.balls.length >= 8) ISO.balls.shift(); ISO.balls.push({ x, y, z: z || 3, vx: (Math.random() - .5) * 3, vy: (Math.random() - .5) * 3, vz: 0, r: .36, kick: 4 + Math.random() * 5, ang: 0 }); }
+
+function isoResize() {
+  const cv = ISO.cv; if (!cv) return;
+  const W = office.clientWidth, H = office.clientHeight; if (!W || !H) return;
+  ISO.W = W; ISO.H = H; ISO.season = SEASON; ISO.portrait = W / H < 1.1;
+  for (const c of [cv, ISO.c2]) { c.width = Math.round(W / 2); c.height = Math.round(H / 2); }
+  if (typeof LAY !== "undefined") { /* il layout viene da computeLayout */ }
+  isoBuild();
+}
+// ---- primitive di disegno (coordinate in px virtuali, il canvas e' a meta' risoluzione)
+const poly = (c, pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
+const ell = (c, x, y, rx, ry, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 6.2832); c.fill(); };
+function box(c, gx, gy, w, d, h, col, proj) {              // parallelepipedo isometrico [alto, sinistra, destra]
+  const PX = proj || window.PXG;
+  poly(c, [PX(gx, gy + d, 0), PX(gx + w, gy + d, 0), PX(gx + w, gy + d, h), PX(gx, gy + d, h)], col[1]);
+  poly(c, [PX(gx + w, gy, 0), PX(gx + w, gy + d, 0), PX(gx + w, gy + d, h), PX(gx + w, gy, h)], col[2]);
+  poly(c, [PX(gx, gy, h), PX(gx + w, gy, h), PX(gx + w, gy + d, h), PX(gx, gy + d, h)], col[0]);
+}
+function glow(c, x, y, rad, col, a) {
+  const g = c.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+  c.globalCompositeOperation = "lighter"; c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); c.globalCompositeOperation = "source-over";
+}
+const shade3 = (hex) => [hex, shade(hex, .82), shade(hex, .64)];
+
+function puffs(seed) {                                     // forma della nuvola = lista di cerchi [x, y, raggio]
+  const r = RND(seed), n = 4 + Math.floor(r() * 3), out = []; let x = 0;
+  for (let i = 0; i < n; i++) { const rad = 13 + r() * 15; out.push([x, -rad * .5, rad]); x += rad * (.9 + r() * .5); }
+  out.forEach(p => p[0] -= x / 2); return out;
+}
+const CLOUD_PAL = { winter: ["#8196dc", "#5f74bc", "#44579c"], autumn: ["#ffd0a2", "#f0a08a", "#b86a84"], summer: ["#ffffff", "#ecf5ff", "#bdd6ef"], spring: ["#ffffff", "#f6f3ff", "#c9d7ee"] };
+function cloud(c, k, x, y, s, pal, a) {                    // nuvola pixel art: strisce da 3px, fondo piatto, luce in alto e ombra in basso
+  let top = y; for (const p of k) top = Math.min(top, y + (p[1] - p[2]) * s);
+  c.globalAlpha = a;
+  for (let yy = Math.floor(top / 3) * 3; yy < y; yy += 3) {
+    let lo = 1e9, hi = -1e9; const my = yy + 1.5;
+    for (const p of k) { const dy = my - (y + p[1] * s), rr = p[2] * s; if (Math.abs(dy) < rr) { const hw = Math.sqrt(rr * rr - dy * dy); lo = Math.min(lo, x + p[0] * s - hw); hi = Math.max(hi, x + p[0] * s + hw); } }
+    if (hi < lo) continue;
+    const f = (yy - top) / (y - top); c.fillStyle = f < .24 ? pal[0] : f > .7 ? pal[2] : pal[1];
+    c.fillRect(Math.round(lo), yy, Math.round(hi - lo), 3);
+  }
+  c.globalAlpha = 1;
+}
+function driftClouds(c, list, pal, dt) { list.forEach(k => { k.x += k.v * dt; if (k.x > ISO.W + 170) k.x = -170; cloud(c, k.k, k.x, k.y, k.s, pal, k.a); }); }
+function islet(c, k, S, t) {                               // isoletta lontana che ondeggia
+  const y = k.y + Math.sin(t * .7 + k.ph) * 5, s = k.s, x = k.x;
+  poly(c, [[x - 34 * s, y], [x + 34 * s, y], [x + 18 * s, y + 20 * s], [x + 5 * s, y + 46 * s], [x - 8 * s, y + 26 * s]], shade(S.wall[1], .8));
+  poly(c, [[x - 34 * s, y], [x + 34 * s, y], [x + 30 * s, y - 6 * s], [x - 30 * s, y - 6 * s]], S.lip);
+  c.fillStyle = "#6b4423"; c.fillRect(x - 2 * s, y - 24 * s, 4 * s, 18 * s); ell(c, x, y - 30 * s, 11 * s, 10 * s, SEASON === "winter" ? "#2a9150" : SEASON === "autumn" ? "#e8702a" : SEASON === "summer" ? "#2fa84a" : "#ffb3d1");
+  if (SEASON === "winter") ell(c, x, y - 36 * s, 6 * s, 3 * s, "#f4f8ff");
+}
+const SKY_GRAD = {
+  winter: ["#040824", "#0e1a58", "#27449a", "#5278c8"], autumn: ["#22104a", "#6a2a6c", "#d0586a", "#f6a25a", "#ffd58c"],
+  summer: ["#1a6ccf", "#3a98e6", "#7bc7f6", "#c2eaff"], spring: ["#4aa2e6", "#8cceF6", "#c9ecff", "#eefaff"]
+};
+function drawSky(c, S, t) {
+  const { W, H } = ISO, dt = ISO.dt || .04, g = c.createLinearGradient(0, 0, 0, H); SKY_GRAD[SEASON].forEach((k, i, a) => g.addColorStop(i / (a.length - 1), k)); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const pal = CLOUD_PAL[SEASON];
+  if (SEASON === "winter") {
+    for (let i = 0; i < 90; i++) { const x = hsh(i, 1) * W, y = hsh(i, 2) * H * .66, a = .45 + .55 * Math.sin(t * 2 + i * 1.3), z = hsh(i, 3) > .85 ? 3 : 2; c.fillStyle = `rgba(255,255,255,${a * .85})`; c.fillRect(x, y, z, z); }
+    for (let k = 0; k < 3; k++) { c.fillStyle = ["rgba(60,235,170,.13)", "rgba(110,150,255,.11)", "rgba(180,110,255,.1)"][k]; c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= W; x += 16) c.lineTo(x, H * (.1 + k * .07) + Math.sin(x * .011 + t * .5 + k * 2) * 28 + Math.sin(x * .03 - t * .4) * 9); c.lineTo(W, 0); c.fill(); }
+    ell(c, W * .84, H * .17, 26, 26, "#f6f2d0"); ell(c, W * .84 - 8, H * .17 - 5, 5, 5, "#d8d2a8"); ell(c, W * .84 + 8, H * .17 + 8, 4, 4, "#d8d2a8"); ell(c, W * .84 + 4, H * .17 - 12, 3, 3, "#d8d2a8"); glow(c, W * .84, H * .17, 110, "#cfe0ff", .35);
+  } else if (SEASON === "autumn") {
+    glow(c, W * .72, H * .46, 260, "#ffb060", .6); ell(c, W * .72, H * .46, 48, 48, "#ffd27a"); ell(c, W * .72, H * .46, 36, 36, "#ffe8a8");
+    for (let i = 0; i < 4; i++) { const x = (t * 26 + i * 170) % (W + 80) - 40, y = H * (.14 + i * .045) + Math.sin(t * 2 + i) * 4, w = Math.sin(t * 9 + i) > 0 ? 4 : -2; c.strokeStyle = "#2a1628"; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 8, y + w); c.lineTo(x, y + 3); c.lineTo(x + 8, y + w); c.stroke(); }
+  } else if (SEASON === "summer") {
+    glow(c, W * .84, H * .17, 170, "#fff0a0", .55); ell(c, W * .84, H * .17, 30, 30, "#fff6b8");
+    c.strokeStyle = "rgba(255,244,160,.6)"; c.lineWidth = 3; for (let k = 0; k < 12; k++) { const a = k * .5236 + t * .2, r2 = 42 + 7 * Math.sin(t * 3 + k); c.beginPath(); c.moveTo(W * .84 + Math.cos(a) * 38, H * .17 + Math.sin(a) * 38); c.lineTo(W * .84 + Math.cos(a) * r2 * 1.25, H * .17 + Math.sin(a) * r2 * 1.25); c.stroke(); }
+    for (let i = 0; i < 3; i++) { const x = (t * 20 + i * 220) % (W + 80) - 40, y = H * (.2 + i * .06) + Math.sin(t * 2 + i) * 5, w = Math.sin(t * 7 + i) > 0 ? 4 : -1; c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 9, y + w); c.quadraticCurveTo(x - 4, y - 3, x, y + 2); c.quadraticCurveTo(x + 4, y - 3, x + 9, y + w); c.stroke(); }
+  } else {
+    glow(c, W * .84, H * .16, 150, "#fff4b0", .45); ell(c, W * .84, H * .16, 26, 26, "#fffbd0");
+    const k = clamp((t - (ISO.rainEnd || -99)) / 2, 0, 1) * clamp(1 - (t - (ISO.rainEnd || -99) - 22) / 6, 0, 1);
+    if (ISO.rainEnd && k > 0) ["#ff4d4d", "#ff9a3a", "#ffe03a", "#4ade80", "#4dd2ff", "#6a7cff", "#b06aff"].forEach((col, b) => { c.strokeStyle = rgba(col, .5 * k); c.lineWidth = 5; c.beginPath(); c.arc(W * .5, H * .78, H * .56 - b * 5, 3.3, 6.12); c.stroke(); });
+  }
+  driftClouds(c, I_FAR(), pal, dt);
+  ISO.isl.forEach(k => islet(c, k, S, t));
+  driftClouds(c, ISO.clMid, pal, dt);
+  driftClouds(c, ISO.clSea, pal, dt);
+}
+const I_FAR = () => ISO.clFar;
+function drawIsland(c, S, t) {
+  const N = ISO.N, zt = ISO.zt, wl = S.wall;
+  const L0 = PX(0, N), B0 = PX(N, N), R0 = PX(N, 0), L1 = PX(0, N, -zt), B1 = PX(N, N, -zt), R1 = PX(N, 0, -zt), tip = [ISO.ox, B1[1] + ISO.TW * .6];
+  poly(c, [L1, B1, tip], shade(wl[0], .7)); poly(c, [B1, R1, tip], shade(wl[1], .7));
+  poly(c, [L0, B0, B1, L1], wl[0]); poly(c, [B0, R0, R1, B1], wl[1]);
+  for (let k = 0; k < 3; k++) { const f0 = .3 + k * .22, f1 = f0 + .09; poly(c, [lerp(L0, L1, f0), lerp(B0, B1, f0), lerp(B0, B1, f1), lerp(L0, L1, f1)], shade(wl[0], .88)); poly(c, [lerp(B0, B1, f0), lerp(R0, R1, f0), lerp(R0, R1, f1), lerp(B0, B1, f1)], shade(wl[1], .88)); }
+  for (let i = 0; i < 30; i++) { const a = i < 15 ? L0 : B0, b = i < 15 ? B0 : R0, a1 = i < 15 ? L1 : B1, b1 = i < 15 ? B1 : R1, u = hsh(i, 3), v = .3 + hsh(i, 4) * .65, p = lerp(lerp(a, b, u), lerp(a1, b1, u), v); c.fillStyle = shade(wl[i < 15 ? 0 : 1], .72 + hsh(i, 5) * .5); c.fillRect(p[0], p[1], 5 + hsh(i, 6) * 6, 3); }
+  poly(c, [L0, B0, lerp(B0, B1, .22), lerp(L0, L1, .22)], S.lip); poly(c, [B0, R0, lerp(R0, R1, .22), lerp(B0, B1, .22)], shade(S.lip, .86));
+  const pond = ISO.pond;
+  for (let gx = 0; gx < N; gx++) for (let gy = 0; gy < N; gy++) {
+    let col = shade(S.g[(gx + gy) & 1], .95 + hsh(gx, gy) * .1), wat = false;
+    if (pond) { const dx = gx + .5 - pond.gx, dy = gy + .5 - pond.gy; if ((dx * dx + dy * dy) / pond.r2 < 1) { wat = true; col = shade(S.water[(gx + gy) & 1], .92 + .1 * Math.sin(t * 1.7 + gx * 1.3 + gy * .9)); } }
+    const a = PX(gx, gy), b = PX(gx + 1, gy), d = PX(gx + 1, gy + 1), e = PX(gx, gy + 1);
+    poly(c, [a, b, d, e], col);
+    if (!wat) { const cxm = (a[0] + d[0]) / 2, cym = (a[1] + d[1]) / 2; for (let k = 0; k < 3; k++) { c.fillStyle = k ? shade(col, .9) : rgba(S.spk, .8); c.fillRect(cxm + (hsh(gx, gy, k) - .5) * ISO.TW * .6, cym + (hsh(gx, gy, k + 9) - .5) * ISO.TH * .55, 2, 2); } }
+    else if (hsh(gx, gy, Math.floor(t * 1.5)) < .12) { const cxm = (a[0] + d[0]) / 2, cym = (a[1] + d[1]) / 2; c.fillStyle = "rgba(255,255,255,.8)"; c.fillRect(cxm + (hsh(gx, gy, 4) - .5) * 30, cym, 4, 2); }
+  }
+}
+function drawProp(c, p, S, t) {
+  const [sx, sy] = PX(p.gx, p.gy), s = ISO.TW / 80, k = p.kind;
+  const shadow = (rx) => ell(c, sx + 3 * s, sy + 2 * s, rx * s, rx * .45 * s, "rgba(0,0,0,.22)");
+  if (k === "xtree") {
+    c.save(); c.translate(sx, sy); c.scale(1.25, 1.25); c.translate(-sx, -sy); shadow(30); c.fillStyle = "#6b4423"; c.fillRect(sx - 4 * s, sy - 12 * s, 8 * s, 12 * s);
+    [[50, 16, 1], [42, 38, 1], [32, 58, 1], [22, 76, 1]].forEach(([w, y, _], i) => { poly(c, [[sx - w * s / 2, sy - y * s], [sx + w * s / 2, sy - y * s], [sx, sy - (y + 30) * s]], i % 2 ? "#1f7a3c" : "#2a9150"); poly(c, [[sx, sy - (y + 30) * s], [sx + w * s * .22, sy - (y + 18) * s], [sx - w * s * .22, sy - (y + 18) * s]], "#f4f8ff"); });
+    for (let i = 0; i < 14; i++) { const a = hsh(i, 7), y = 20 + hsh(i, 8) * 72, w = 40 - y * .36, lx = sx + (a - .5) * w * s, ly = sy - y * s, on = Math.sin(t * 3 + i * 1.7) > -.3, col = ["#ff4d4d", "#ffd24a", "#4dd2ff", "#ff7ac8", "#6aff9a"][i % 5]; if (on) { c.fillStyle = col; c.fillRect(lx - 2, ly - 2, 4, 4); glow(c, lx, ly, 22 * s, col, .5); } }
+    poly(c, [[sx, sy - 104 * s], [sx + 5 * s, sy - 98 * s], [sx, sy - 92 * s], [sx - 5 * s, sy - 98 * s]], "#ffe27a"); glow(c, sx, sy - 98 * s, 30 * s, "#ffe27a", .6); c.restore();
+  } else if (k === "igloo") {
+    shadow(44); c.fillStyle = "#e8f0ff"; c.beginPath(); c.ellipse(sx, sy - 6 * s, 38 * s, 34 * s, 0, Math.PI, 0); c.fill(); ell(c, sx, sy - 5 * s, 38 * s, 12 * s, "#dbe6fa");
+    c.strokeStyle = "#a9bde0"; c.lineWidth = 2; for (let i = 1; i < 4; i++) { c.beginPath(); c.ellipse(sx, sy - 6 * s, 38 * s, i * 9 * s, 0, Math.PI, 0); c.stroke(); }
+    c.beginPath(); c.ellipse(sx + 6 * s, sy - 6 * s, 12 * s, 14 * s, 0, Math.PI, 0); c.fillStyle = "#1c2850"; c.fill(); glow(c, sx + 6 * s, sy - 8 * s, 26 * s, "#ffb060", .45);
+  } else if (k === "snowman") {
+    shadow(16); [[0, 8, 14], [0, 26, 10.5], [0, 40, 7.5]].forEach(([dx, y, rr]) => { ell(c, sx, sy - y * s, rr * s, rr * s, "#f4f8ff"); ell(c, sx + 3 * s, sy - y * s + 3 * s, rr * s * .7, rr * s * .7, "rgba(160,180,220,.35)"); });
+    c.fillStyle = "#222"; c.fillRect(sx - 3 * s, sy - 43 * s, 2, 2); c.fillRect(sx + 2 * s, sy - 43 * s, 2, 2); poly(c, [[sx, sy - 40 * s], [sx + 9 * s, sy - 38 * s], [sx, sy - 37 * s]], "#ff8a2a"); c.fillStyle = "#e8333a"; c.fillRect(sx - 8 * s, sy - 33 * s, 16 * s, 4 * s); c.fillStyle = "#1a1a22"; c.fillRect(sx - 7 * s, sy - 54 * s, 14 * s, 9 * s); c.fillRect(sx - 10 * s, sy - 46 * s, 20 * s, 3 * s);
+  } else if (k === "pine") {
+    shadow(20); c.fillStyle = "#5a3a20"; c.fillRect(sx - 3 * s, sy - 8 * s, 6 * s, 8 * s); [[34, 8], [28, 26], [20, 42]].forEach(([w, y], i) => { poly(c, [[sx - w * s / 2, sy - y * s], [sx + w * s / 2, sy - y * s], [sx, sy - (y + 24) * s]], i ? "#1d6e38" : "#17582e"); poly(c, [[sx, sy - (y + 24) * s], [sx + w * s * .2, sy - (y + 14) * s], [sx - w * s * .2, sy - (y + 14) * s]], "#f4f8ff"); });
+  } else if (k === "gift") { box(c, p.gx - .2, p.gy - .2, .4, .4, .35, shade3(p.c)); const t0 = PX(p.gx, p.gy, .35); c.fillStyle = "#ffe27a"; c.fillRect(t0[0] - 1, t0[1] - 5 * s, 3, 10 * s);
+  } else if (k === "atree" || k === "ctree") {
+    const sp = k === "ctree", sc = p.small ? .75 : 1; shadow(40 * sc); c.fillStyle = "#6b4423"; c.fillRect(sx - 6 * s * sc, sy - 46 * s * sc, 12 * s * sc, 46 * s * sc);
+    const cols = sp ? ["#ffb3d1", "#ff8fb8", "#ffd6e6", "#ff7aa8"] : p.cols ? ["#e8a02a", "#c8451e", "#f0c040", "#d9702a"] : ["#e8702a", "#c8451e", "#f0b030", "#b8360f"];
+    [[-26, -62, 22], [26, -60, 22], [0, -84, 26], [-14, -76, 24], [18, -78, 22], [-34, -48, 17], [34, -46, 17], [0, -56, 26]].forEach(([dx, dy, rr], i) => { const sw = Math.sin(t * 1.4 + i) * 1.2; ell(c, sx + dx * s * sc + sw, sy + dy * s * sc, rr * s * sc, rr * s * sc * .9, cols[i % 4]); ell(c, sx + dx * s * sc + sw - 5 * s, sy + dy * s * sc - 5 * s, rr * s * sc * .5, rr * s * sc * .4, shade(cols[i % 4], 1.18)); });
+  } else if (k === "pumpkin") { shadow(16); [[-5, 0], [5, 0], [0, 0]].forEach(([dx], i) => ell(c, sx + dx * s, sy - 9 * s, (i == 2 ? 11 : 9) * s, 9 * s, i == 2 ? "#ff8a1e" : "#e8701a")); c.fillStyle = "#3a6a2a"; c.fillRect(sx - 1.5 * s, sy - 21 * s, 4 * s, 6 * s);
+  } else if (k === "hay") { box(c, p.gx - .5, p.gy - .35, 1, .7, .5, ["#e8c34a", "#c9a232", "#a98524"]);
+  } else if (k === "lamp") { shadow(10); c.fillStyle = "#2a2230"; c.fillRect(sx - 2 * s, sy - 50 * s, 4 * s, 50 * s); ell(c, sx, sy - 54 * s, 6 * s, 6 * s, "#ffd27a"); glow(c, sx, sy - 54 * s, 70 * s, "#ffb050", .55 + .1 * Math.sin(t * 7 + p.gx));
+  } else if (k === "fence") { box(c, p.gx - .05, p.gy - .05, .1, .1, .6, ["#a47a48", "#84602f", "#6a4c24"]); box(c, p.gx - .5, p.gy - .03, 1, .06, .1, ["#b48a56", "#94703a", "#7a5a2c"]);
+  } else if (k === "palm") {
+    shadow(34); for (let j = 0; j < 9; j++) { const x = sx + j * 1.6 * s + Math.sin(t * 1.2) * j * .3, y = sy - j * 9 * s; c.fillStyle = j % 2 ? "#a8743a" : "#8f5e2c"; c.fillRect(x - 4 * s, y - 9 * s, 8 * s, 10 * s); }
+    const cx2 = sx + 14 * s, cy2 = sy - 86 * s; for (let f = 0; f < 6; f++) { const a = f * 1.047 + Math.sin(t * 1.5 + f) * .08, ex = cx2 + Math.cos(a) * 40 * s, ey = cy2 + Math.sin(a) * 18 * s + 12 * s; poly(c, [[cx2, cy2], [(cx2 + ex) / 2 + 2, (cy2 + ey) / 2 - 12 * s], [ex, ey], [(cx2 + ex) / 2 - 2, (cy2 + ey) / 2 - 2 * s]], f % 2 ? "#2fa84a" : "#238a3a"); }
+    ell(c, cx2, cy2 + 4 * s, 5 * s, 5 * s, "#6b4423");
+  } else if (k === "umbrella") { shadow(28); c.fillStyle = "#e8e4d8"; c.fillRect(sx - 1.5 * s, sy - 58 * s, 3 * s, 58 * s); for (let i = 0; i < 6; i++) { const a0 = Math.PI + i * Math.PI / 6, a1 = a0 + Math.PI / 6; c.fillStyle = (i + (p.c2 ? 1 : 0)) % 2 ? "#e8333a" : "#ffffff"; c.beginPath(); c.moveTo(sx, sy - 58 * s); c.ellipse(sx, sy - 58 * s, 34 * s, 22 * s, 0, a0, a1); c.closePath(); c.fill(); }
+  } else if (k === "castle") { box(c, p.gx - .45, p.gy - .45, .9, .9, .35, ["#f0d890", "#d4b870", "#b99c58"]); box(c, p.gx - .22, p.gy - .22, .44, .44, .7, ["#f0d890", "#d4b870", "#b99c58"]); poly(c, [[sx, sy - 46 * s], [sx + 5 * s, sy - 36 * s], [sx - 5 * s, sy - 36 * s]], "#e8333a");
+  } else if (k === "board") { shadow(12); ell(c, sx, sy - 26 * s, 9 * s, 28 * s, p.c2 ? "#ff7a3a" : "#3ab0ff"); c.fillStyle = "#fff"; c.fillRect(sx - 1, sy - 50 * s, 3, 46 * s);
+  } else if (k === "shroom") { shadow(12); c.fillStyle = "#f4ead8"; c.fillRect(sx - 3 * s, sy - 10 * s, 6 * s, 10 * s); c.beginPath(); c.ellipse(sx, sy - 10 * s, 12 * s, 9 * s, 0, Math.PI, 0); c.fillStyle = p.c2 ? "#ff7ac8" : "#e8333a"; c.fill(); c.fillStyle = "#fff"; c.fillRect(sx - 6 * s, sy - 15 * s, 3, 3); c.fillRect(sx + 3 * s, sy - 17 * s, 3, 3);
+  } else if (k === "flower") { const sw = Math.sin(t * 2 + p.ph + ISO.gust * .1) * 2; c.fillStyle = "#2e8a3a"; c.fillRect(sx, sy - 8 * s, 2, 8 * s); c.fillStyle = p.c; c.fillRect(sx - 3 + sw, sy - 12 * s, 8, 3); c.fillRect(sx - 1 + sw, sy - 14 * s, 4, 8); c.fillStyle = "#ffd84a"; c.fillRect(sx + 1 + sw, sy - 11 * s, 2, 2); }
+}
+const CRIT_SPD = { penguin: .55, hedgehog: .5, crab: 1.1, bunny: 1.4 };
+function stepCrit(c, dt) {
+  const N = ISO.N; c.ph += dt * 6;
+  if (c.k === "bunny") { if (c.z > 0 || c.vz > 0) { c.vz -= 14 * dt; c.z += c.vz * dt; if (c.z <= 0) { c.z = 0; c.vz = 0; c.wait = .4 + Math.random(); } } }
+  if (c.wait > 0) c.wait -= dt;
+  else {
+    const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
+    if (d < .3) { c.wait = 1 + Math.random() * 2.5; c.tx = 1.5 + Math.random() * (N - 3); c.ty = 1.5 + Math.random() * (N - 3); }
+    else { const sp = CRIT_SPD[c.k] * (c.k === "bunny" ? (c.z > 0 ? 2.2 : 0) : 1); c.x += dx / d * sp * dt; c.y += dy / d * sp * dt; c.face = dx - dy > 0 ? 1 : -1; if (c.k === "bunny" && c.z <= 0 && c.wait <= 0) c.vz = 4.2; }
+  }
+  for (const a of ISO.ag) { const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d < .8 && d > .01) { c.x += dx / d * (.8 - d) * .6; c.y += dy / d * (.8 - d) * .6; } }
+  for (const o of ISO.obst) { const dx = c.x - o.x, dy = c.y - o.y, d = Math.hypot(dx, dy), m = (o.r || .4) + .3; if (d < m && d > .01) { c.x += dx / d * (m - d); c.y += dy / d * (m - d); } }
+  c.x = clamp(c.x, .6, N - .6); c.y = clamp(c.y, .6, N - .6);
+}
+function drawCrit(c, k) {
+  const [sx, sy0] = PX(k.x, k.y), s = ISO.TW / 80, sy = sy0 - k.z * ISO.TH * 1.15, f = k.face, bob = Math.sin(k.ph) * 1.2;
+  ell(c, sx + 2, sy0 + 2, 11 * s, 5 * s, "rgba(0,0,0,.25)");
+  if (k.k === "penguin") { ell(c, sx, sy - 15 * s + bob, 9 * s, 14 * s, "#20263a"); ell(c, sx + f * 2 * s, sy - 13 * s + bob, 6 * s, 10 * s, "#f4f8ff"); c.fillStyle = "#ff9a2a"; c.fillRect(sx + f * 5 * s - 2, sy - 22 * s + bob, 6 * s, 3 * s); c.fillRect(sx - 6 * s, sy - 2 * s, 5 * s, 2 * s); c.fillRect(sx + 2 * s, sy - 2 * s, 5 * s, 2 * s); c.fillStyle = "#fff"; c.fillRect(sx + f * 3 * s, sy - 25 * s + bob, 2, 2);
+  } else if (k.k === "hedgehog") { ell(c, sx, sy - 9 * s + bob * .5, 13 * s, 9 * s, "#6b4a30"); for (let i = 0; i < 9; i++) { const a = Math.PI + i * .35; c.fillStyle = "#3b2918"; c.fillRect(sx + Math.cos(a) * 13 * s - 1, sy - 9 * s + Math.sin(a) * 9 * s, 3, 4); } ell(c, sx + f * 11 * s, sy - 6 * s, 5 * s, 4 * s, "#e8c9a0"); c.fillStyle = "#111"; c.fillRect(sx + f * 13 * s, sy - 8 * s, 2, 2);
+  } else if (k.k === "crab") { ell(c, sx, sy - 7 * s, 11 * s, 7 * s, "#e8402a"); c.fillStyle = "#e8402a"; const w = Math.sin(k.ph * 1.5) * 3; c.fillRect(sx - 17 * s, sy - 14 * s + w, 6 * s, 6 * s); c.fillRect(sx + 11 * s, sy - 14 * s - w, 6 * s, 6 * s); c.fillRect(sx - 4 * s, sy - 16 * s, 2, 5 * s); c.fillRect(sx + 3 * s, sy - 16 * s, 2, 5 * s); for (let i = 0; i < 3; i++) { c.fillRect(sx - 12 * s - i * 2, sy - 3 * s + i * 2, 4, 2); c.fillRect(sx + 10 * s + i * 2, sy - 3 * s + i * 2, 4, 2); }
+  } else { ell(c, sx, sy - 9 * s, 8 * s, 9 * s, "#f6f0e8"); ell(c, sx + f * 5 * s, sy - 19 * s, 6 * s, 6 * s, "#f6f0e8"); c.fillStyle = "#f6f0e8"; c.fillRect(sx + f * 4 * s - 2, sy - 33 * s, 4, 14 * s); c.fillRect(sx + f * 8 * s - 2, sy - 32 * s, 4, 13 * s); c.fillStyle = "#ff9ab0"; c.fillRect(sx + f * 4 * s - 1, sy - 30 * s, 2, 8 * s); c.fillStyle = "#222"; c.fillRect(sx + f * 7 * s, sy - 20 * s, 2, 2); ell(c, sx - f * 8 * s, sy - 8 * s, 3 * s, 3 * s, "#fff"); }
+}
+function stepBalls(dt) {
+  const N = ISO.N, B = ISO.balls;
+  for (const b of B) {
+    b.vz -= 16 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.kick -= dt; b.ang += (b.vx - b.vy) * dt * 2;
+    if (b.z <= 0) { b.z = 0; b.vz = b.vz < -1.5 ? -b.vz * .62 : 0; const f = Math.max(0, 1 - 1.3 * dt); b.vx *= f; b.vy *= f; }
+    if (b.x < .4) { b.x = .4; b.vx = Math.abs(b.vx) * .8; } if (b.x > N - .4) { b.x = N - .4; b.vx = -Math.abs(b.vx) * .8; }
+    if (b.y < .4) { b.y = .4; b.vy = Math.abs(b.vy) * .8; } if (b.y > N - .4) { b.y = N - .4; b.vy = -Math.abs(b.vy) * .8; }
+    if (b.kick < 0) { b.vz = 5.5; b.vx += (Math.random() - .5) * 4; b.vy += (Math.random() - .5) * 4; b.kick = 5 + Math.random() * 5; }
+    for (const o of [...ISO.ag, ...ISO.obst]) { if (b.z > (o.h || 1.7)) continue; const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy), m = (o.r || .45) + b.r; if (d < m && d > .001) { const nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x += nx * (m - d); b.y += ny * (m - d); if (vn < 0) { b.vx -= 1.7 * vn * nx; b.vy -= 1.7 * vn * ny; } } }
+  }
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.r + b.r; if (d < m && Math.abs(a.z - b.z) < .6) { const nx = dx / d, ny = dy / d, p = (m - d) / 2, vr = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p; if (vr < 0) { a.vx += vr * nx; a.vy += vr * ny; b.vx -= vr * nx; b.vy -= vr * ny; } } }
+}
+function drawBall(c, b, S) {
+  const [sx, sy0] = PX(b.x, b.y), sy = sy0 - b.z * ISO.TH * 1.15, r = b.r * ISO.TW * .5, k = clamp(1 - b.z * .18, .4, 1);
+  ell(c, sx + 2, sy0 + 2, r * 1.1 * k, r * .5 * k, "rgba(0,0,0,.28)");
+  ell(c, sx, sy - r * .6, r, r, S.ball[1]); ell(c, sx - r * .12, sy - r * .72, r * .86, r * .86, S.ball[0]);
+  if (SEASON === "summer") { c.fillStyle = "#fff"; c.beginPath(); c.moveTo(sx, sy - r * .6); c.arc(sx, sy - r * .6, r * .86, b.ang, b.ang + 1.1); c.fill(); c.fillStyle = "#ffd84a"; c.beginPath(); c.moveTo(sx, sy - r * .6); c.arc(sx, sy - r * .6, r * .86, b.ang + 2.2, b.ang + 3.3); c.fill(); }
+  if (SEASON === "autumn") { c.fillStyle = "#3a6a2a"; c.fillRect(sx - 1, sy - r * 1.7, 4, 5); c.strokeStyle = "#c25a0c"; c.lineWidth = 2; c.beginPath(); c.arc(sx, sy - r * .6, r * .5, 1.2, 5.1); c.stroke(); }
+  ell(c, sx - r * .35, sy - r * 1.05, r * .22, r * .16, "rgba(255,255,255,.85)");
+}
+function agentsNow() {
+  const o = office.getBoundingClientRect(), sc = (o.width / office.clientWidth) || 1, out = [];
+  [...order.map(a => els[a] && els[a].root), document.getElementById("santa")].forEach(el => {
+    const sp = el && el.querySelector(".sprite"); if (!sp) return;
+    const b = sp.getBoundingClientRect(), fx = ((b.left + b.right) / 2 - o.left) / sc, fy = (b.bottom - o.top) / sc, [gx, gy] = GX(fx, fy - 4);
+    out.push({ x: gx, y: gy, r: .45, h: 1.7, sx: fx, sy: fy, top: (b.top - o.top) / sc, l: (b.left - o.left) / sc, rr: (b.right - o.left) / sc, walk: el.classList.contains("walking") });
+  });
+  return out;
+}
+function addPart(k, o) { if (ISO.parts.length > 340) return; ISO.parts.push({ k, x: 0, y: 0, z: 9, vx: 0, vy: 0, vz: -1.6, life: 14, ph: Math.random() * 6.3, ...o }); }
+function spawnParts(dt, t) {
+  const N = ISO.N, S = SEASON; ISO.acc = (ISO.acc || 0) + dt; const n = (rate) => { const k = Math.floor(ISO.acc * rate); if (k > 0) ISO.acc -= k / rate; return Math.min(k, 8); };
+  const R = () => -2 + Math.random() * (N + 4);
+  if (S === "winter") for (let i = n(34); i > 0; i--) addPart("snow", { x: R(), y: R(), vz: -(1 + Math.random() * 1.6), col: "#ffffff", sz: 2 + Math.random() * 2 });
+  else if (S === "autumn") for (let i = n(8); i > 0; i--) addPart("leaf", { x: R(), y: R(), vz: -(.9 + Math.random() * .8), col: ["#e8702a", "#c8451e", "#f0b030", "#d9561e"][Math.floor(Math.random() * 4)], sz: 4 });
+  else if (S === "spring") {
+    if (t > ISO.nextRain && t > ISO.rainUntil) { ISO.rainUntil = t + 10; ISO.nextRain = t + 70 + Math.random() * 40; }
+    if (ISO.rainUntil && t > ISO.rainUntil) { ISO.rainEnd = t; ISO.rainUntil = 0; }
+    if (t < ISO.rainUntil) for (let i = n(90); i > 0; i--) addPart("rain", { x: R(), y: R(), vz: -(13 + Math.random() * 4), col: "#9ad0ff", life: 3 });
+    else for (let i = n(6); i > 0; i--) addPart("petal", { x: R(), y: R(), vz: -(.8 + Math.random() * .7), col: "#ffb3d1", sz: 4 });
+  } else if (S === "summer") for (let i = n(3); i > 0; i--) addPart("spark", { x: R(), y: R(), z: 5, vz: 0, col: "#fff6b0", sz: 2, life: 1.2 });
+  ISO.ag.forEach(a => { if (!a.walk || Math.random() > dt * 9) return; addPart("dust", { x: a.x, y: a.y, z: .1, vx: (Math.random() - .5) * 1.5, vy: (Math.random() - .5) * 1.5, vz: 1 + Math.random(), col: S === "winter" ? "#ffffff" : "#d8c8a0", sz: 3, life: .5 }); });
+}
+function stepParts(dt, t) {
+  const N = ISO.N, w = Math.sin(t * .25) * .6 + ISO.gust; ISO.gust *= Math.pow(.35, dt);
+  for (const p of ISO.parts) {
+    p.life -= dt;
+    if (p.k === "dust" || p.k === "conf") { p.vz -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0) p.life = 0; continue; }
+    if (p.k === "spark") { p.z += Math.sin(t * 3 + p.ph) * .01; continue; }
+    if (p.stuck) { const a = ISO.ag[p.ag]; if (a) { p.x = a.x + p.ox; p.y = a.y + p.oy; } continue; }
+    if (p.rest) continue;
+    p.x += (p.k === "rain" ? w * .5 : w * .8 + Math.sin(t * 1.6 + p.ph) * .5) * dt; p.y += (p.k === "rain" ? w * .2 : Math.cos(t * 1.3 + p.ph) * .4) * dt; p.z += p.vz * dt;
+    if (p.k !== "rain") for (let i = 0; i < ISO.ag.length; i++) { const a = ISO.ag[i]; if (p.z < 1.75 && p.z > 1.3 && Math.hypot(p.x - a.x, p.y - a.y) < .3) { p.stuck = 1; p.ag = i; p.ox = p.x - a.x; p.oy = p.y - a.y; p.life = 2.2; p.z = 1.7; break; } }
+    if (!p.stuck && p.z <= 0) { const inside = p.x > 0 && p.y > 0 && p.x < N && p.y < N; if (inside) { if (p.k === "rain") { ISO.rip.push({ x: p.x, y: p.y, t: 0 }); p.life = 0; } else { p.rest = 1; p.z = 0; p.life = Math.min(p.life, 3 + Math.random() * 4); } } else if (p.z < -9) p.life = 0; }
+  }
+  ISO.parts = ISO.parts.filter(p => p.life > 0); ISO.rip = ISO.rip.filter(r => (r.t += dt) < .5);
+}
+function isoFrame(ts) {
+  requestAnimationFrame(isoFrame);
+  if (ts < ISO.last) ISO.last = ts;
+  if (!ISO.cx || document.hidden || ts - ISO.last < 40) return;
+  const dt = Math.min(.1, (ts - ISO.last) / 1000); ISO.last = ts; ISO.t += dt; ISO.dt = dt; const t = ISO.t;
+  if (ISO.season !== SEASON || ISO.W !== office.clientWidth || ISO.H !== office.clientHeight) isoResize();
+  if (!LAY || !LAY.deskYs) return;
+  const c = ISO.cx, c2 = ISO.x2, S = TH_[SEASON], W = ISO.W, H = ISO.H;
+  ISO.ag = agentsNow(); ISO.crit.forEach(k => stepCrit(k, dt)); stepBalls(dt); spawnParts(dt, t); stepParts(dt, t);
+  [c, c2].forEach(x => { x.setTransform(.5, 0, 0, .5, 0, 0); x.clearRect(0, 0, W, H); });
+  drawSky(c, S, t); drawIsland(c, S, t); driftClouds(c, ISO.clFront, CLOUD_PAL[SEASON], dt);
+  ISO.ag.forEach(a => ell(c, a.sx + 4, a.sy - 3, 22, 8, "rgba(0,0,0,.3)"));                  // ombre degli personaggi
+  LAY.desks.forEach((d, i) => { const w = lastState && order[i] && lastState[order[i]] && lastState[order[i]].status === "working"; if (w) glow(c, d.x, d.y - 8, 70, META[order[i]].color, .4); });
+  const items = [...ISO.props.map(p => ({ d: p.gx + p.gy, f: () => drawProp(c, p, S, t) })), ...ISO.crit.map(k => ({ d: k.x + k.y, f: () => drawCrit(c, k) })), ...ISO.balls.map(b => ({ d: b.x + b.y, f: () => drawBall(c, b, S) }))];
+  items.sort((a, b) => a.d - b.d).forEach(i => i.f());
+  ISO.rip.forEach(r => { const p = PX(r.x, r.y); c.strokeStyle = `rgba(190,225,255,${.7 - r.t * 1.4})`; c.lineWidth = 2; c.beginPath(); c.ellipse(p[0], p[1], r.t * 26, r.t * 12, 0, 0, 6.2832); c.stroke(); });
+  for (const p of ISO.parts) { const q = PX(p.x, p.y, p.z); if (p.k === "rain") { c.strokeStyle = p.col; c.lineWidth = 2; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - 2, q[1] - 14); c.stroke(); } else { c.globalAlpha = clamp(p.life * 1.2, 0, 1); c.fillStyle = p.col; if (p.k === "leaf" || p.k === "petal") { c.fillRect(q[0], q[1], p.sz + 2, p.sz - (Math.sin(t * 5 + p.ph) > 0 ? 1 : 0)); } else c.fillRect(q[0], q[1], p.sz, p.sz); c.globalAlpha = 1; } }
+  if (SEASON === "autumn" || SEASON === "spring") ISO.flies.forEach(f => { f.a += (Math.random() - .5) * 2 * dt * 3; f.x = clamp(f.x + Math.cos(f.a) * .5 * dt, .5, ISO.N - .5); f.y = clamp(f.y + Math.sin(f.a) * .5 * dt, .5, ISO.N - .5); const q = PX(f.x, f.y, f.z + Math.sin(t * 2 + f.ph) * .2), a = .5 + .5 * Math.sin(t * 4 + f.ph); if (SEASON === "autumn") { c.fillStyle = `rgba(255,230,120,${a})`; c.fillRect(q[0], q[1], 3, 3); glow(c, q[0], q[1], 16, "#ffe070", a * .5); } else { c.fillStyle = f.ph > 3 ? "#ff9ad0" : "#ffe070"; c.fillRect(q[0] - 3, q[1], 3, 2); c.fillRect(q[0] + 1, q[1] + (Math.sin(t * 12 + f.ph) > 0 ? 0 : 1), 3, 2); } });
+  c.fillStyle = S.tint; c.fillRect(0, 0, W, H);
+  if (SEASON === "summer" || SEASON === "spring") { c.fillStyle = "rgba(255,255,220,.05)"; for (let k = 0; k < 3; k++) { const x0 = W * (.55 + k * .12) + Math.sin(t * .3 + k) * 20; poly(c, [[x0, 0], [x0 + 60, 0], [x0 - 200, H], [x0 - 260, H]], "rgba(255,255,220,.045)"); } }
+}
+function isoAttach() {
+  ISO.cv = document.getElementById("asc"); ISO.c2 = document.getElementById("asc2"); if (!ISO.cv) return;
+  ISO.cx = ISO.cv.getContext("2d"); ISO.x2 = ISO.c2.getContext("2d"); ISO.season = "";
+  ISO.cv.onpointerdown = (e) => {                                    // tocco sul vuoto: palla nuova, folata di vento e coriandoli
+    const b = ISO.cv.getBoundingClientRect(), sc = b.width / ISO.W, sx = (e.clientX - b.left) / sc, sy = (e.clientY - b.top) / sc, [gx, gy] = GX(sx, sy);
+    if (gx > 0 && gy > 0 && gx < ISO.N && gy < ISO.N) addBall(gx, gy, 3);
+    ISO.balls.forEach(bl => { const dx = bl.x - gx, dy = bl.y - gy, d = Math.hypot(dx, dy); if (d < 3) { bl.vx += dx / (d + .3) * 4; bl.vy += dy / (d + .3) * 4; bl.vz = 5; } });
+    ISO.gust = (sx > ISO.W / 2 ? -1 : 1) * 2.2;
+    for (let i = 0; i < 14; i++) addPart("conf", { x: gx, y: gy, z: .3, vx: (Math.random() - .5) * 4, vy: (Math.random() - .5) * 4, vz: 3 + Math.random() * 3, col: ["#ff7aa8", "#ffd84a", "#7ee0a0", "#6ec1ff", "#c79bff"][i % 5], sz: 3, life: 1.2 });
+  };
+  isoResize();
+}
+new ResizeObserver(() => isoResize()).observe(office);
+sceneHTML = () => `<canvas id="asc"></canvas><canvas id="asc2"></canvas>`; pile = () => "";
+const _buildOffice = buildOffice; buildOffice = function (a) { _buildOffice(a); isoAttach(); };
+requestAnimationFrame(isoFrame);
+
+connect();
+</script>
+</body>
+</html>
