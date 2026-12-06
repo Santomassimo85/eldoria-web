@@ -493,6 +493,8 @@ function fit() {
   const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
   const k = Math.max(Math.min(w / 960, h / 460, 1.25), K_MIN);
   let W = w / k, H = h / k; FK = k;
+  // Keep the original desktop tree size when the expanded island needs smaller tiles.
+  ISO.treeTileWidth = Math.min(W * .97 / 10, (H - 102 - 44 / k) / 6.2);
   LAY = computeLayout(W, H, false);
   for (let i = 0; i < 6 && ISO.TW < TW_MIN - .5; i++) {          // isola piu' grande dello schermo: si allarga la mappa (e si scorre) invece di rimpicciolire tutto
     const side = ISO.max - ISO.min, widthLimited = Math.abs(ISO.TW - W * .99 / side) < .6;
@@ -1122,9 +1124,9 @@ function isoLayout(W, H, portrait) {                      // calcola isola e pos
   const L = { W, H, portrait, horizon: H * .3 }, at = (u, ds) => { const [gx, gy] = WP(u, ds), p = PX(gx, gy); return { x: p[0], y: p[1], gx, gy }; };
   const sc = portrait ? .78 : 1;
   L.box = portrait ? { w: 1, d: .5, h: .5 } : { w: 1.2, d: .6, h: .55 };
-  L.desks = [[-5.8, -1.8], [-2.9, -4.4], [0, -5.6], [2.9, -4.4], [5.8, -1.8]].map(([u, ds]) => at(u * sc, ds));
+  L.desks = [[-6.4, -.8], [-4, -3.8], [0, -5.8], [4, -3.8], [6.4, -.8]].map(([u, ds]) => at(u * sc, ds));          // 2 per lato + 1 al centro in alto
   L.deskX = L.desks.map(d => d.x); L.deskYs = L.desks.map(d => d.y); L.deskY = L.deskYs[0];
-  L.home = [[-4.4, 3.2], [-2.3, 2.2], [0, 1.6], [2.3, 2.2], [4.4, 3.2]].map(([u, ds]) => at(u * sc, ds));
+  L.home = [[-5.4, 1.5], [-3.4, -1.5], [0, -3.5], [3.4, -1.5], [5.4, 1.5]].map(([u, ds]) => at(u * sc, ds));        // a riposo ognuno sta davanti alla propria scrivania, a due passi
   const tr = portrait ? at(-4.4, 5.2) : at(-7, 2.6), sa = at(0, 8);
   L.tree = { x: tr.x, y: tr.y, gx: tr.gx, gy: tr.gy }; L.santa = { x: sa.x, y: sa.y };
   return L;
@@ -1253,10 +1255,10 @@ function makeDesk(agent, i) {
     laptopScale: clamp((B.w + B.d) * TW * .4 / 62, .34, .9) };
 }
 
-function drawDesk(c, d, t) {
+function drawDesk(c, d, t, noGlow) {
   const working = lastState && lastState[d.agent]?.status === "working";
   const color = META[d.agent].color;
-  if (working) glow(c, d.x, d.y - 8, 70, color, .3);
+  if (working && !noGlow) glow(c, d.x, d.y - 8, 70, color, .3);
   c.drawImage(d.sprite, d.x - d.left, d.y - d.top, d.sprite.width / ISO.scale, d.sprite.height / ISO.scale);
   c.save();
   c.translate(d.x, d.y - d.height + 3);
@@ -1548,11 +1550,12 @@ function drawIsland(c, S, t) {
     else if (hsh(gx, gy, Math.floor(t * 1.5)) < .12) { const cxm = (a[0] + d[0]) / 2, cym = (a[1] + d[1]) / 2; c.fillStyle = "rgba(255,255,255,.8)"; c.fillRect(cxm + (hsh(gx, gy, 4) - .5) * 30, cym, 4, 2); }
   }
 }
+const treeScale = () => Math.max(ISO.TW, ISO.treeTileWidth) / 80;
 function drawProp(c, p, S, t) {
   const sx = ISO.ox + (p.gx - p.gy) * ISO.TW / 2;
   const sy = ISO.oy + (p.gx + p.gy) * ISO.TH / 2;
   const s = ISO.TW / 80, k = p.kind;
-  if (p.tree) { drawTree(c, p, sx, sy, s, t); return; }
+  if (p.tree) { drawTree(c, p, sx, sy, treeScale(), t); return; }
   const shadow = (rx) => softShadow(c, sx, sy, rx * s, rx * .44 * s);
   if (drawProp2(c, p, S, t, sx, sy, s, shadow)) return;
   if (k === "igloo") {
@@ -1662,11 +1665,12 @@ function drawOccluders(S, t) {
     const left = Math.floor(a.l - 36), top = Math.floor(a.top - 8), w = Math.ceil(a.rr - a.l + 72), hgt = Math.ceil(a.sy + FOOT + 6 - top);
     const list = [];
     for (const it of items) {
-      if (!it.kind || it.kind === "desk") continue;
+      if (!it.kind) continue;
       const ix = it.gx, iy = it.gy; if (ix == null) continue;
       if (ix + iy <= a.x + a.y + .08) continue;                                // solo cio' che sta davanti
       const sx = I.ox + (ix - iy) * I.TW / 2, sy = I.oy + (ix + iy) * I.TH / 2;
-      const s0 = I.TW / 80; if (Math.abs(sx - a.sx) > (a.rr - a.l) / 2 + 42 * s0 || sy < a.sy - 6 || sy - a.sy > 125 * s0) continue;
+      const s0 = it.tree ? treeScale() : I.TW / 80;
+      if (Math.abs(sx - a.sx) > (a.rr - a.l) / 2 + 42 * s0 || sy < a.sy - 6 || sy - a.sy > 125 * s0) continue;
       list.push(it);
     }
     cv.style.zIndex = (parseInt(el.style.zIndex) || 1) + 1;
@@ -1676,7 +1680,10 @@ function drawOccluders(S, t) {
     const c = cv.getContext("2d");
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, cv.width, cv.height);
     c.setTransform(sc, 0, 0, sc, -left * sc, -top * sc);
-    for (const it of list) drawPropBorn(c, it, S, t);
+    for (const it of list) {
+      if (it.kind === "desk") { c.save(); c.beginPath(); c.rect(left, top, w, a.sy + 4 - top); c.clip(); drawDesk(c, it, t, true); c.restore(); }      // scrivania (e portatile) DAVANTI a chi sta dietro: lo schermo si vede sempre, il nome resta leggibile
+      else drawPropBorn(c, it, S, t);
+    }
     c.globalCompositeOperation = "source-atop"; c.fillStyle = S.tint; c.fillRect(left, top, w, hgt); c.globalCompositeOperation = "source-over";
     cv._has = true;
   }
