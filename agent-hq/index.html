@@ -1126,7 +1126,7 @@ function isoLayout(W, H, portrait) {                      // calcola isola e pos
   L.box = portrait ? { w: 1, d: .5, h: .5 } : { w: 1.2, d: .6, h: .55 };
   L.desks = [[-6.4, -.8], [-4, -3.8], [0, -5.8], [4, -3.8], [6.4, -.8]].map(([u, ds]) => at(u * sc, ds));          // 2 per lato + 1 al centro in alto
   L.deskX = L.desks.map(d => d.x); L.deskYs = L.desks.map(d => d.y); L.deskY = L.deskYs[0];
-  L.home = [[-5.4, 1.5], [-3.4, -1.5], [0, -3.5], [3.4, -1.5], [5.4, 1.5]].map(([u, ds]) => at(u * sc, ds));        // a riposo ognuno sta davanti alla propria scrivania, a due passi
+  L.home = [[-3.6, 4.8], [-2.2, 3], [0, 2.4], [2.2, 3], [3.6, 4.8]].map(([u, ds]) => at(u * sc, ds));        // a riposo ognuno sta ad almeno 3 caselle dalla propria scrivania: per lavorare deve camminare
   const tr = portrait ? at(-4.4, 5.2) : at(-7, 2.6), sa = at(0, 8);
   L.tree = { x: tr.x, y: tr.y, gx: tr.gx, gy: tr.gy }; L.santa = { x: sa.x, y: sa.y };
   return L;
@@ -1144,7 +1144,7 @@ function worldSpot(it, taken) {
   const santa = WP(0, 8), tree = LAY && LAY.tree ? [LAY.tree.gx, LAY.tree.gy] : null;
   const free = (gx, gy, rr) => {
     if (gx < lo + .8 || gy < lo + .8 || gx > hi - .8 || gy > hi - .8) return false;
-    for (const o of I.obst) if (!o.w && Math.hypot(gx - o.x, gy - o.y) < (o.r || .3) + rr + .2) return false;
+    for (const o of I.placementObst) if (Math.hypot(gx - o.x, gy - o.y) < (o.r || .3) + rr + .2) return false;
     for (const q of taken) if (Math.hypot(gx - q[0], gy - q[1]) < .95) return false;
     for (const d of LAY.desks) if (Math.hypot(gx - d.gx, gy - d.gy) < 1.3) return false;
     for (const hm of LAY.home) if (Math.hypot(gx - hm.gx, gy - hm.gy) < .95) return false;
@@ -1171,7 +1171,9 @@ function applyWorld() {                                                   // rim
     const sp = worldSpot(it, taken); if (!sp) return; taken.push(sp);
     const seed = it.seed | 0, pr = { gx: sp[0], gy: sp[1], kind: it.kind, w: 1, id: it.id, c: W_COLS[seed % 5], c2: (seed >> 3) & 1, ph: (seed % 628) / 100 };
     if (!KNOWN.has(it.id)) pr.born = I.t || 0;
-    prepareTree(pr); I.props.push(pr); I.obst.push({ x: sp[0], y: sp[1], r: KIND_R[it.kind] || .3, w: 1 });
+    prepareTree(pr);
+    if (treeOverlapsDesk(pr)) return;
+    I.props.push(pr); I.obst.push({ x: sp[0], y: sp[1], r: KIND_R[it.kind] || .3, w: 1 });
   });
   (WORLD.items || []).forEach(it => KNOWN.add(it.id));
   I.worldKey = worldKey();
@@ -1323,6 +1325,42 @@ function prepareTree(p) {
   }
 }
 
+// Check screen-space trunk and canopy bounds, including room for wind sway.
+function treeOverlapsDesk(p) {
+  const tree = p.tree;
+  if (!tree) return false;
+  const [x, y] = PX(p.gx, p.gy), { TW, TH } = ISO;
+  const size = treeScale() * (p.kind === "pine" ? .69 : 1);
+  const sx = size * tree.width, sy = size * tree.height;
+  const palm = p.kind === "palm", pine = p.kind === "pine" || p.kind === "xtree";
+  const height = palm ? 83 : pine ? 77 : 70;
+  const parts = [[-9, 9, -height, 0]];
+  if (palm) parts.push([tree.lean - 68, tree.lean + 68, -109, -50]);
+  else if (pine) {
+    for (const [h, w, rise] of PINE_LEVELS) parts.push([-w - 12, w + 12, -h - rise, -h + 5]);
+    if (p.kind === "xtree") parts.push([-32, 32, -115, -99]);
+  } else {
+    for (const { x, h, radius, aspect } of tree.clusters) {
+      const sway = 4 + 19 * (h / height) ** 2;
+      parts.push([x - radius - sway, x + radius + sway, -h - radius * aspect, -h + radius * aspect + 2]);
+    }
+  }
+  const overlaps = (left, right, top, bottom) => parts.some(([l, r, t, b]) =>
+    x + r * sx > left && x + l * sx < right && y + b * sy > top && y + t * sy < bottom);
+  const { w, d, h } = LAY.box;
+  const deskHalfWidth = (w + d) * TW / 4, deskHalfDepth = (w + d) * TH / 4;
+  const laptopScale = clamp((w + d) * TW * .4 / 62, .34, .9);
+  const agentScale = clamp(TW / 80, .42, 1);
+  return LAY.desks.some(desk => {
+    const deskTop = desk.y - h * TH * 1.15;
+    if (compareDepth(p, desk) > 0 &&
+        (overlaps(desk.x - deskHalfWidth, desk.x + deskHalfWidth, deskTop - deskHalfDepth, desk.y + deskHalfDepth) ||
+         overlaps(desk.x - 29 * laptopScale, desk.x + 29 * laptopScale, deskTop + 3 - 42 * laptopScale, deskTop + 3))) return true;
+    const feet = desk.y - deskR() / 2 - 3;
+    return y > feet && overlaps(desk.x - 40 * agentScale, desk.x + 40 * agentScale, feet - 102 * agentScale - 4, feet);
+  });
+}
+
 function stepWind(dt, t) {
   const gust = Math.max(0, Math.sin(t * .34 - 1.2));
   ISO.wind = .38 * Math.sin(t * 1.06) + .23 * Math.sin(t * 1.83 + .8)
@@ -1422,7 +1460,14 @@ function drawTree(c, p, x, y, scale, t) {
 function isoBuild() {                                      // cose fisse della stagione: ostacoli, oggetti, animaletti, nuvole
   const I = ISO, N = I.N, r = RND(I.scenerySeed), S = SEASON, P = I.portrait, f = (u, ds, pu, pds) => P ? WP(pu, pds) : WP(u, ds);
   I.obst = []; I.props = []; I.crit = []; I.balls = []; I.parts = []; I.rip = []; I.rainUntil = 0; I.nextRain = 20;
-  const add = (gx, gy, kind, o = {}) => { const p = { gx, gy, kind, ...o }; prepareTree(p); I.props.push(p); if (o.r) I.obst.push({ x: gx, y: gy, r: o.r }); };
+  const placementOnly = [];
+  const add = (gx, gy, kind, o = {}) => {
+    const p = { gx, gy, kind, ...o };
+    prepareTree(p);
+    const hidden = treeOverlapsDesk(p);
+    if (!hidden) I.props.push(p);
+    if (o.r) (hidden ? placementOnly : I.obst).push({ x: gx, y: gy, r: o.r });
+  };
   const tr = LAY && LAY.tree ? [LAY.tree.gx, LAY.tree.gy] : WP(-8, 0);
   I.pond = null; const nearPond = () => false;
   const trp = P ? [LAY.tree.gx, LAY.tree.gy] : tr, rt = P ? WP(4.4, 5.2) : WP(7.2, 2.6);
@@ -1435,6 +1480,8 @@ function isoBuild() {                                      // cose fisse della s
   };
   set[S]();
   if (LAY && LAY.desks) LAY.desks.forEach(d => I.obst.push({ x: d.gx, y: d.gy, r: .62, h: .9 }));   // le scrivanie fermano le palle basse
+  // Reserve the original spots so removing a tree does not move saved objects.
+  I.placementObst = I.obst.concat(placementOnly);
   applyWorld();
   const kinds = { winter: "penguin", autumn: "hedgehog", summer: "crab", spring: "bunny" };
   for (let i = 0; i < 2; i++) I.crit.push({ k: kinds[S], x: 2 + r() * (N - 4), y: 2 + r() * (N - 4), z: 0, vz: 0, tx: 5, ty: 5, wait: r() * 2, face: 1, ph: r() * 6 });
