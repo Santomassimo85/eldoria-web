@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent HQ · Polo Nord</title>
+<title>Agent HQ · North Pole</title>
 <style>
   :root { --bg:#0e1020; --panel:#171a30; --line:#2c3158; --txt:#e8ecff; --mute:#8d95c4; }
   * { box-sizing: border-box; }
@@ -37,10 +37,14 @@
   #devpanel h3 { margin: 0 0 8px; font-size: 13px; } .dev { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .dev b { flex: 1; } .dev small { color: var(--mute); display: block; font-weight: 400; } .dev button { background: #6b2530; color: #fff; border: 0; border-radius: 5px; padding: 4px 8px; cursor: pointer; }
   .me { color: #7ee0a0; } .lg { color: var(--mute); margin-top: 4px; }
+  .control-icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tb .control-icon, #usagepanel h4 .control-icon { margin-right: .4em; }
+  .tb.on { color: #86efac; }
+  #voicebtn:not(.on) .when-on, #voicebtn.on .when-off { display: none; }
   #conn { width: 10px; height: 10px; border-radius: 50%; background: #c33; }
   #conn.on { background: #3c6; }
 
-  /* ================= SCENA POLO NORD ================= */
+  /* ================= SCENA NORTH POLE ================= */
   #main { position: fixed; inset: 0; }
   #scrollwrap { position: absolute; inset: 0; overflow: hidden; }
   #asc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; display: block; }
@@ -287,31 +291,76 @@
   #bar textarea { flex: 1; min-width: 0; resize: none; font-size: 16px; line-height: 1.35; padding: 9px 12px; height: 40px; max-height: 132px; overflow-y: hidden; display: block; }
   #bar button { flex: 0 0 auto; width: 44px; height: 40px; background: #c0392b; border-color: #e55a4a; cursor: pointer; font-weight: 700; font-size: 18px; padding: 0; }
   #bar button:hover { background: #d94a3a; }
+
+  /* ===== DUE CHAT A BOLLA: la tua con gli agenti + quella fra gli agenti ===== */
+  #chats { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(78px + env(safe-area-inset-bottom)); width: min(1180px, 96vw); z-index: 2100; display: flex; gap: 10px; align-items: flex-end; pointer-events: none; }
+  #chats .cbub { pointer-events: auto; position: relative; left: auto; bottom: auto; transform: none; width: auto; z-index: auto; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: 20px; transition: flex .25s; }
+  #chats .cbub.open { flex: 1.5 1 0; height: min(66vh, 640px); background: rgba(8,10,28,.96); border: 1px solid #3b4488; box-shadow: 0 10px 40px #000c; backdrop-filter: blur(8px); overflow: hidden; }
+  #chathead2 { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; user-select: none; font: 13px/1.35 system-ui, sans-serif; background: rgba(14,10,38,.93); border: 1px solid #5a3f88; border-radius: 20px 20px 6px 20px; box-shadow: 0 6px 24px #000a; min-height: 48px; }
+  #chatwrap2.open #chathead2 { border: 0; border-bottom: 1px solid #3a2c58; border-radius: 0; box-shadow: none; background: #120c30; }
+  #chathead2 > .cico, #termhead > .cico { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #26306a; }
+  #chathead2 > .cico { background: #4a2f7a; }
+  #chatlast2 { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: .95; }
+  #chatbadge2 { display: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #e8333a; color: #fff; font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; }
+  #chatbadge2.on { display: block; }
+  #chatarrow2 { font-size: 16px; transition: transform .25s; } #chatwrap2.open #chatarrow2 { transform: rotate(180deg); }
+  #chatwrap2.ping #chathead2 { animation: bubping .5s ease-out; }
+  #chatwrap2:not(.open) #chat2 { display: none !important; }
+  #chat2 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  /* colori forti per mittente, posizioni alternate: chi parla dopo un altro passa sul lato opposto */
+  #chat2 .msg.r { align-self: flex-end; flex-direction: row-reverse; }
+  #chat2 .msg.r .col { display: flex; flex-direction: column; align-items: flex-end; }
+  #chat2 .msg .bub { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 68%, #101430), color-mix(in srgb, var(--c) 38%, #101430)); color: #fff; text-shadow: 0 1px 2px #0008; border: 1px solid color-mix(in srgb, var(--c) 85%, #101430); border-left: 3px solid var(--c); border-radius: 4px 16px 16px 16px; }
+  #chat2 .msg.r .bub { border-left: 1px solid color-mix(in srgb, var(--c) 85%, #101430); border-right: 3px solid var(--c); border-radius: 16px 4px 16px 16px; }
+  #chat2 .msg .who .to { font-weight: 600; opacity: .85; letter-spacing: .02em; }
+  #terminal .msg:not(.user):not(.sys) .bub { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, #101430), color-mix(in srgb, var(--c) 28%, #101430)); border-color: color-mix(in srgb, var(--c) 80%, #101430); }
+  @media (max-width: 760px) {
+    #chats { flex-direction: column; align-items: stretch; gap: 6px; width: 94vw; }
+    #chats .cbub, #chats .cbub.open { flex: none; }
+    #chats .cbub.open { height: min(46vh, 420px); }
+  }
+  /* ===== PANNELLO MONDO ===== */
+  #worldpanel { position: fixed; top: 56px; right: 10px; z-index: 5000; width: min(94vw, 440px); max-height: 78vh; overflow: auto; background: #171a30; border: 1px solid #4a5398; border-radius: 12px; padding: 12px; display: none; font-size: 13px; box-shadow: 0 10px 40px #000c; }
+  #worldpanel h3 { margin: 0 0 6px; font-size: 14px; } #worldpanel h4 { margin: 12px 0 5px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  #worldpanel .lg { color: var(--mute); font-size: 12px; margin: 2px 0 6px; }
+  #worldpanel .wbar { height: 10px; border-radius: 6px; background: #0e1124; border: 1px solid var(--line); overflow: hidden; margin: 4px 0; } #worldpanel .wbar i { display: block; height: 100%; background: linear-gradient(90deg, #4a7bff, #7ee0a0); }
+  #worldpanel .wd { display: inline-block; margin: 2px 8px 2px 0; font-size: 12px; }
+  #worldpanel .wset { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  #worldpanel .wset input[type=number] { width: 74px; background: #0e1124; color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; font: inherit; }
+  #worldpanel .wset input[type=checkbox] { width: 18px; height: 18px; }
+  #worldpanel .wbtns { display: flex; gap: 8px; margin-top: 10px; } #worldpanel .wbtns button { flex: 1; background: #2f6bff; color: #fff; border: 0; border-radius: 10px; padding: 9px; cursor: pointer; font-weight: 700; font: inherit; font-weight: 700; }
+  #worldpanel .wbtns button.danger { background: #6b2530; } #worldpanel .wbtns button:disabled { opacity: .55; cursor: wait; }
+  #worldpanel .wlog { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid #23284a; font-size: 12px; } #worldpanel .wlog > span:first-child { flex: 0 0 42px; color: var(--mute); } #worldpanel .wlog i { color: var(--mute); }
 </style>
 </head>
 <body>
 <div id="topbar">
-  <span id="conn"></span><h1 id="title">🎄 AGENT HQ · POLO NORD</h1>
-  <select id="season" title="Stagione"><option value="auto">🗓 Auto</option><option value="winter">🎄 Inverno</option><option value="spring">🌸 Primavera</option><option value="summer">🏖️ Estate</option><option value="autumn">🍂 Autunno</option></select>
-  <button id="voicebtn" class="tb" title="Leggi a voce cosa fanno gli agenti">🔇 Voce</button>
-  <button id="pushbtn" class="tb" title="Notifica quando finiscono (anche a telefono bloccato)">🔕 Notifiche</button>
-  <button id="usagebtn" class="tb" title="Quanto credito resta a ogni agente">📊 Usage</button>
-  <button id="membtn" class="tb" title="Cosa ricordano gli agenti">🧠 Memoria</button>
-  <button id="devbtn" title="Dispositivi riconosciuti">📱 Dispositivi</button>
-  <div id="locks"><span class="nolock">🔓 nessun file bloccato</span></div>
+  <span id="conn"></span><h1 id="title">🎄 AGENT HQ · NORTH POLE</h1>
+  <select id="season" title="Season"><option value="auto">🗓 Auto</option><option value="winter">🎄 Winter</option><option value="spring">🌸 Spring</option><option value="summer">🏖️ Summer</option><option value="autumn">🍂 Autumn</option></select>
+  <button id="voicebtn" class="tb" title="Enable agent voice and sounds" aria-label="Audio" aria-pressed="false"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="when-on" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="when-off" d="m15 10 5 5m0-5-5 5"/></svg><span>Audio off</span></button>
+  <button id="pushbtn" class="tb" title="Enable task completion notifications"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 8h18c0-1-3-2-3-8m-8 12a2 2 0 0 0 4 0"/></svg><span>Notify</span></button>
+  <button id="usagebtn" class="tb" title="Show remaining agent quota" aria-expanded="false" aria-controls="usagepanel"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg>Usage</button>
+  <button id="worldbtn" class="tb" title="What the agents build: island, decorations and settings"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>World</button>
+  <button id="membtn" class="tb" title="Manage what agents remember"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5a2 2 0 0 1 0-4h14M5 4a2 2 0 0 0-2 2v12m5-9h7"/></svg>Memory</button>
+  <button id="devbtn" class="tb" title="Show recognized devices"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Devices</button>
+  <div id="locks"><span class="nolock">🔓 No locked files</span></div>
 </div>
 <div id="devpanel"></div>
 <div id="mempanel"></div>
+<div id="worldpanel"></div>
 <div id="main">
   <div id="scrollwrap"><div id="office"></div></div>
-  <div id="usagepanel"><h4>📊 Real usage left</h4><div id="usagerows"></div><button id="usagerefresh" class="tb" style="width:100%;margin-top:8px">↻ Check real usage now</button><p>Read from each CLI (/usage). Claude uses it to decide who gets a task; it refreshes every 15 min. An agent with no credit rests 3h.</p></div>
-<div id="termwrap"><div id="termhead"><span>📜</span><span id="termlast">Chat: tap to open and read everything</span><span id="termarrow">▲</span></div><div id="terminal"></div></div>
+  <div id="usagepanel"><h4><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V8m5 8V5"/></svg> Remaining usage</h4><div id="usagerows"></div><button id="usagerefresh" class="tb" style="width:100%;margin-top:8px"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-3a8 8 0 0 1 13-4l2 3M4 16l2 3a8 8 0 0 0 13-4"/></svg><span>Refresh usage</span></button><p>Read from each CLI (/usage). Claude uses it to decide who gets a task; it refreshes every 15 min. An agent with no credit rests 3h.</p></div>
+<div id="chats">
+  <div id="termwrap" class="cbub"><div id="termhead"><span class="cico"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z"/></svg></span><span id="termlast">Your chat with the agents</span><span id="termarrow">▲</span></div><div id="terminal"></div></div>
+  <div id="chatwrap2" class="cbub"><div id="chathead2"><span class="cico"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11v7H8l-3 3v-3H3zM10 14h4l3 3v-3h4V8h-5"/></svg></span><span id="chatlast2">What the agents tell each other</span><span id="chatbadge2"></span><span id="chatarrow2">▲</span></div><div id="chat2"></div></div>
+</div>
 </div>
 <div id="bar">
-  <select id="mode" aria-label="Agente"></select>
+  <select id="mode" aria-label="Agent"></select>
   <textarea id="prompt" rows="1" placeholder="Write in any language…" autocomplete="off" enterkeyhint="send"></textarea>
-  <button id="stop" aria-label="Interrompi" title="Interrompi il task: gli agenti si arrabbiano un po'">⏹</button>
-  <button id="send" aria-label="Invia">➤</button>
+  <button id="stop" aria-label="Stop task" title="Stop task"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+  <button id="send" aria-label="Send message" title="Send message"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button>
 </div>
 
 <script>
@@ -324,6 +373,9 @@ const META = {
 };
 // Layout calcolato in pixel logici, diverso per PC/tablet (orizzontale) e telefono (verticale)
 let LAY = null;
+let WORLD = { island: 0, items: [], desk: {}, log: [], settings: {}, caps: {} };      // costruzioni persistenti degli agenti (le scrive il server)
+const KNOWN = new Set();                                              // id gia' visti: i nuovi "spuntano" con un'animazione
+const worldN = () => 10 + 2 * ((WORLD && WORLD.island) | 0);          // lato dell'isola: cresce quando gli agenti la allargano
 function computeLayout(W, H, portrait) { return isoLayout(W, H, portrait); }
 let AS = 1; const FOOT = 37;                                   // dal punto di ancoraggio dell'agente (sotto il nome) ai suoi piedi
 const deskR = () => ISO.TW * .5;                               // raggio di ingombro di una scrivania (nel piano isometrico)
@@ -436,10 +488,10 @@ function fit() {
 new ResizeObserver(fit).observe(wrap);   // vale anche per rotazione, barra del browser, tastiera
 
 const SEASONS = {
-  winter: { title: "🎄 AGENT HQ · POLO NORD", idle: "", at: "", hat: "santa" },
-  autumn: { title: "🍂 AGENT HQ · AUTUNNO", idle: "", at: "", hat: "beanie" },
-  summer: { title: "🏖️ AGENT HQ · ESTATE", idle: "", at: "", hat: "straw" },
-  spring: { title: "🌸 AGENT HQ · PRIMAVERA", idle: "", at: "", hat: "flower" }
+  winter: { title: "🎄 AGENT HQ · NORTH POLE", idle: "", at: "", hat: "santa" },
+  autumn: { title: "🍂 AGENT HQ · AUTUMN", idle: "", at: "", hat: "beanie" },
+  summer: { title: "🏖️ AGENT HQ · SUMMER", idle: "", at: "", hat: "straw" },
+  spring: { title: "🌸 AGENT HQ · SPRING", idle: "", at: "", hat: "flower" }
 };
 const SERVER_IDLE = "Idle";
 function seasonNow() {
@@ -517,8 +569,8 @@ function pile(i) {
 function place() {
   if (!LAY || !order.length) return;
   const L = LAY, q = sel => office.querySelector(sel), S = SEASON;
-  AS = Math.max(.62, Math.min(1, ISO.TW / 100)); office.style.setProperty("--as", AS);   // personaggi in scala con l'isola
-  office.style.setProperty("--ls", Math.max(.55, Math.min(.9, (L.box.w + L.box.d) * ISO.TW / 2 * .8 / 62)));   // portatile in scala con la scrivania
+  AS = Math.max(.42, Math.min(1, ISO.TW / 80)); office.style.setProperty("--as", AS);   // personaggi in scala con l'isola
+  office.style.setProperty("--ls", Math.max(.34, Math.min(.9, (L.box.w + L.box.d) * ISO.TW / 2 * .8 / 62)));   // portatile in scala con la scrivania
   office.style.setProperty("--ht", (L.box.h * ISO.TH * 1.15 - 3) + "px");
   office.style.setProperty("--H", L.H + "px");
   const hz = L.horizon, fromBottom = L.H - hz;
@@ -634,7 +686,8 @@ function applyState(st) {
   for (const a in st) {
     const e = els[a]; if (!e) continue;
     const s = st[a], busy = s.status === "working" || s.status === "waiting";
-    moveTo(a, busy ? "desk" : "home");
+    if (busy) moveTo(a, "desk");
+    else if (e.at === "desk") moveTo(a, "home");   // gli agenti fermi possono girovagare: non riportarli a casa se stanno già vagando
     e.desk.classList.toggle("on", s.status === "working" && e.at === "desk");
     ["idle", "working", "waiting"].forEach(c => e.root.classList.toggle(c, s.status === c));
     e.root.classList.toggle("off", available[a] === false);
@@ -654,7 +707,7 @@ function applyState(st) {
 }
 
 function applyLocks(list) {
-  locksEl.innerHTML = list.length ? "" : `<span class="nolock">🔓 nessun file bloccato</span>`;
+  locksEl.innerHTML = list.length ? "" : `<span class="nolock">🔓 No locked files</span>`;
   list.forEach(l => {
     const s = document.createElement("span"); s.className = "lock";
     s.textContent = `🔒 ${l.file} · ${META[l.agent].label}`; locksEl.appendChild(s);
@@ -662,17 +715,17 @@ function applyLocks(list) {
 }
 
 
-const fmt = t => new Date(t * 1000).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
+const fmt = t => new Date(t * 1000).toLocaleString("en", { dateStyle: "short", timeStyle: "short" });
 async function loadDevices() {
   const panel = document.getElementById("devpanel");
   const r = await (await fetch("api/devices")).json();
-  panel.innerHTML = `<h3>📱 Dispositivi riconosciuti</h3>` + (r.devices.length ? r.devices.map(d =>
-    `<div class="dev"><b>${d.label}${d.id === r.me ? ' <span class="me">· questo</span>' : ""}<small>${d.ip} · ultimo accesso ${fmt(d.last)}</small></b>
-     <button onclick="revokeDev('${d.id}')">Scollega</button></div>`).join("") : "<div class='lg'>Nessuno (stai usando la porta locale).</div>") +
-    `<h3 style="margin-top:12px">Ultimi eventi</h3>` + r.log.slice().reverse().map(l => `<div class="lg">${fmt(l.t)} · ${l.text}</div>`).join("");
+  panel.innerHTML = `<h3>📱 Recognized devices</h3>` + (r.devices.length ? r.devices.map(d =>
+    `<div class="dev"><b>${d.label}${d.id === r.me ? ' <span class="me">· this device</span>' : ""}<small>${d.ip} · last seen ${fmt(d.last)}</small></b>
+     <button onclick="revokeDev('${d.id}')">Disconnect</button></div>`).join("") : "<div class='lg'>No recognized devices. You are using the local connection.</div>") +
+    `<h3 style="margin-top:12px">Recent activity</h3>` + r.log.slice().reverse().map(l => `<div class="lg">${fmt(l.t)} · ${l.text}</div>`).join("");
 }
 async function revokeDev(id) {
-  if (!confirm("Scollegare questo dispositivo?")) return;
+  if (!confirm("Disconnect this device?")) return;
   await fetch("api/devices/revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
   loadDevices();
 }
@@ -681,12 +734,12 @@ const memPanel = document.getElementById("mempanel");
 const memJson = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
 function renderMem() {
   if (memPanel.style.display !== "block") return;
-  const sel = `<select id="mem-scope"><option value="all">👥 Tutti</option>${order.map(a => `<option value="${a}">${META[a].label}</option>`).join("")}</select>`;
-  memPanel.innerHTML = `<h3>🧠 Memoria degli agenti</h3>
-    <div class="lg">Gli agenti ti chiamano così e hanno sempre in testa queste cose. In chat puoi scrivere anche “ricorda che…”, “ricorda a kilo che…”, “dimentica…”, “cosa ricordi?”.</div>
-    <div class="row"><span style="align-self:center">Mi chiamano</span><input id="mem-name" value="${esc(MEM.name || "").replace(/"/g, "&quot;")}" maxlength="30"><button id="mem-name-ok">Salva</button></div>
-    <div class="row">${sel}<input id="mem-text" placeholder="Cosa devono ricordare?" maxlength="400"><button id="mem-add">+</button></div>
-    ${MEM.notes.length ? MEM.notes.slice().reverse().map(n => `<div class="mnote"><span class="sc">${n.agent && n.agent !== "all" ? esc((META[n.agent] || {}).label || n.agent) : "TUTTI"}</span><span class="t">${esc(n.text)}</span><button data-id="${n.id}" title="Dimentica">✕</button></div>`).join("") : `<div class="lg">Ancora niente in memoria.</div>`}`;
+  const sel = `<select id="mem-scope" aria-label="Agents who should remember"><option value="all">All agents</option>${order.map(a => `<option value="${a}">${META[a].label}</option>`).join("")}</select>`;
+  memPanel.innerHTML = `<h3>Agent memory</h3>
+    <div class="lg">Agents use this name and remember these notes. In chat, try “remember that…”, “forget…”, or “what do you remember?”.</div>
+    <div class="row"><span style="align-self:center">Call me</span><input id="mem-name" aria-label="Name agents use" value="${esc(MEM.name || "").replace(/"/g, "&quot;")}" maxlength="30"><button id="mem-name-ok">Save</button></div>
+    <div class="row">${sel}<input id="mem-text" placeholder="What should the agents remember?" maxlength="400"><button id="mem-add" title="Add note" aria-label="Add note">+</button></div>
+    ${MEM.notes.length ? MEM.notes.slice().reverse().map(n => `<div class="mnote"><span class="sc">${n.agent && n.agent !== "all" ? esc((META[n.agent] || {}).label || n.agent) : "ALL"}</span><span class="t">${esc(n.text)}</span><button data-id="${n.id}" title="Forget note" aria-label="Forget note">✕</button></div>`).join("") : `<div class="lg">No saved notes yet.</div>`}`;
   document.getElementById("mem-name-ok").onclick = async () => { MEM = await memJson("api/memory/name", { name: document.getElementById("mem-name").value }); renderMem(); };
   const add = async () => { const t = document.getElementById("mem-text").value.trim(); if (!t) return; MEM = await memJson("api/memory", { text: t, agent: document.getElementById("mem-scope").value }); renderMem(); };
   document.getElementById("mem-add").onclick = add;
@@ -694,7 +747,7 @@ function renderMem() {
   memPanel.querySelectorAll(".mnote button").forEach(b => b.onclick = async () => { MEM = await memJson("api/memory/delete", { id: b.dataset.id }); renderMem(); });
 }
 document.getElementById("membtn").onclick = async () => {
-  memPanel.style.display = memPanel.style.display === "block" ? "none" : "block";
+  memPanel.style.display = memPanel.style.display === "block" ? "none" : "block"; if (memPanel.style.display === "block") worldPanel.style.display = "none";
   if (memPanel.style.display === "block") { try { MEM = await (await fetch("api/memory")).json(); } catch (e) {} renderMem(); }
 };
 const greetName = (c) => (MEM.name && Math.random() < .5) ? c.replace(/[!.\s]*$/, `, ${MEM.name}!`) : c;   // Santa a volte chiama l'utente per nome
@@ -800,13 +853,17 @@ function renderUsage() {
 let usageBusy = false;
 async function refreshUsage() {
   if (usageBusy) return; usageBusy = true;
-  const btn = document.getElementById("usagerefresh"); btn.textContent = "Reading…"; btn.disabled = true;
+  const btn = document.getElementById("usagerefresh"), label = btn.querySelector("span"); label.textContent = "Reading…"; btn.disabled = true;
   try { usageData = await (await fetch("api/usage/refresh", { method: "POST" })).json(); renderUsage(); }
   catch (e) { /* resta quello salvato */ }
-  usageBusy = false; btn.textContent = "↻ Check real usage now"; btn.disabled = false;
+  usageBusy = false; label.textContent = "Refresh usage"; btn.disabled = false;
 }
 document.getElementById("usagerefresh").onclick = refreshUsage;
-document.getElementById("usagebtn").onclick = () => { const pn = document.getElementById("usagepanel"); pn.classList.toggle("open"); if (pn.classList.contains("open")) refreshUsage(); };
+document.getElementById("usagebtn").onclick = event => {
+  const open = document.getElementById("usagepanel").classList.toggle("open");
+  event.currentTarget.setAttribute("aria-expanded", open);
+  if (open) refreshUsage();
+};
 
 // ===== VOCE, MUSICHETTA E NOTIFICHE =====
 let voiceOn = localStorage.getItem("hq_voice") === "1";
@@ -814,34 +871,90 @@ const VOICE_PROFILE = {   // ogni agente ha il suo timbro: voce diversa se il te
   ollama: { pitch: .75, rate: .92, v: 0 }, kilo: { pitch: 1.45, rate: 1.1, v: 1 }, codex: { pitch: 1.0, rate: 1.0, v: 2 },
   claude: { pitch: .9, rate: .95, v: 3 }, agy: { pitch: 1.7, rate: 1.15, v: 4 }
 };
-let itVoices = [];
+let englishVoices = [];
 function loadVoices() {
-  const all = speechSynthesis.getVoices();
-  itVoices = all.filter(v => /^it/i.test(v.lang));
-  if (!itVoices.length) itVoices = all;
+  englishVoices = speechSynthesis.getVoices().filter(v => /^en\b/i.test(v.lang));
 }
-if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-let voiceQ = [], voicePlaying = false;
+if ("speechSynthesis" in window) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+const voiceQ = [];
+const voiceTimers = new Set();
+let activeVoice = null;
+
 function speak(agent, text) {
   if (!voiceOn || !text) return;
-  text = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").trim(); if (!text) return;
-  if (voiceQ.length > 3) voiceQ.shift();            // niente coda di frasi vecchie
-  voiceQ.push({ agent, text }); nextVoice();
+  text = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, "").trim();
+  if (!text) return;
+  if (voiceQ.length >= 4) voiceQ.shift();
+  voiceQ.push({ agent, text });
+  nextVoice();
 }
+
+function releaseVoiceAudio(playback) {
+  const media = playback.media;
+  if (!media) return;
+  playback.media = null;
+  media.onended = media.onerror = null;
+  media.pause();
+  media.removeAttribute("src");
+  media.load();
+}
+
 function nextVoice() {
-  if (voicePlaying || !voiceQ.length) return;
-  const { agent, text } = voiceQ.shift(); voicePlaying = true;
-  const done = () => { voicePlaying = false; nextVoice(); };
-  const a = new Audio("api/tts?agent=" + agent + "&text=" + encodeURIComponent(text));
-  a.onended = done;
-  a.onerror = () => fallbackSpeak(agent, text, done);      // server voce non raggiungibile: voce del telefono
-  a.play().catch(() => fallbackSpeak(agent, text, done));
+  if (!voiceOn || activeVoice || !voiceQ.length) return;
+  const { agent, text } = voiceQ.shift();
+  const media = new Audio("api/tts?agent=" + agent + "&text=" + encodeURIComponent(text));
+  const playback = { media, utterance: null };
+  activeVoice = playback;
+  const done = () => {
+    if (activeVoice !== playback) return;
+    activeVoice = null;
+    releaseVoiceAudio(playback);
+    nextVoice();
+  };
+  const fallback = () => {
+    if (!voiceOn || activeVoice !== playback || !playback.media) return;
+    releaseVoiceAudio(playback);
+    if (!("speechSynthesis" in window)) return done();
+    const profile = VOICE_PROFILE[agent] || { pitch: 1, rate: 1, v: 0 };
+    const utterance = new SpeechSynthesisUtterance(text);
+    playback.utterance = utterance;
+    utterance.lang = "en-US";
+    utterance.pitch = profile.pitch;
+    utterance.rate = profile.rate;
+    if (englishVoices.length) utterance.voice = englishVoices[profile.v % englishVoices.length];
+    utterance.onend = utterance.onerror = done;
+    speechSynthesis.speak(utterance);
+  };
+  media.onended = done;
+  media.onerror = fallback;
+  media.play().catch(fallback);
 }
-function fallbackSpeak(agent, text, done) {
-  if (!("speechSynthesis" in window)) return done();
-  const p = VOICE_PROFILE[agent] || { pitch: 1, rate: 1, v: 0 }, u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US"; u.pitch = p.pitch; u.rate = p.rate; if (itVoices.length) u.voice = itVoices[p.v % itVoices.length];
-  u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+
+function stopAudio() {
+  voiceQ.length = 0;
+  voiceTimers.forEach(timer => clearTimeout(timer));
+  voiceTimers.clear();
+  const playback = activeVoice;
+  activeVoice = null;
+  if (playback) {
+    releaseVoiceAudio(playback);
+    if (playback.utterance) speechSynthesis.cancel();
+  }
+  if (actx) {
+    actx.close().catch(() => {});
+    actx = null;
+  }
+}
+
+function announceCompletion(agent, text) {
+  const timer = setTimeout(() => {
+    voiceTimers.delete(timer);
+    speak(agent, text);
+  }, 1800);
+  voiceTimers.add(timer);
 }
 
 let actx = null;
@@ -855,6 +968,7 @@ function tone(f, t0, dur, type, vol, overtones) {
 }
 const N = { C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392, A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, G5: 784, A5: 880, C6: 1046.5, E6: 1318.5 };
 function jingle(season) {
+  if (!voiceOn || !(window.AudioContext || window.webkitAudioContext)) return;
   const t = audio().currentTime + .05, bell = [[2.76, .35], [5.4, .18], [1, .0]];
   if (season === "winter") {            // campanelle da slitta: "Jingle Bells"
     const seq = [["E5", 0], ["E5", .22], ["E5", .44], ["E5", .85], ["E5", 1.07], ["E5", 1.29], ["E5", 1.7], ["G5", 1.92], ["C5", 2.14], ["D5", 2.36], ["E5", 2.58]];
@@ -872,26 +986,37 @@ function jingle(season) {
 }
 
 const voiceBtn = document.getElementById("voicebtn"), pushBtn = document.getElementById("pushbtn");
-function paintVoice() { voiceBtn.textContent = voiceOn ? "🔊 Voce" : "🔇 Voce"; voiceBtn.classList.toggle("on", voiceOn); }
+function paintVoice() {
+  voiceBtn.querySelector("span").textContent = voiceOn ? "Audio on" : "Audio off";
+  voiceBtn.title = voiceOn ? "Mute agent voice and sounds" : "Enable agent voice and sounds";
+  voiceBtn.setAttribute("aria-pressed", voiceOn);
+  voiceBtn.classList.toggle("on", voiceOn);
+}
 paintVoice();
 voiceBtn.onclick = () => {
-  voiceOn = !voiceOn; localStorage.setItem("hq_voice", voiceOn ? "1" : "0"); paintVoice();
-  if (voiceOn) { audio(); loadVoices(); jingle(SEASON); speak("claude", "Voce attivata. Ti racconto cosa fanno gli elfi."); } else { voiceQ = []; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+  voiceOn = !voiceOn;
+  if (!voiceOn) stopAudio();
+  localStorage.setItem("hq_voice", voiceOn ? "1" : "0");
+  paintVoice();
+  if (voiceOn) {
+    jingle(SEASON);
+    speak("claude", "Audio is on. I'll tell you what the agents are doing.");
+  }
 };
 
 async function setupPush(interactive) {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) { if (interactive) alert("Questo browser non supporta le notifiche push (su iPhone installa prima la pagina nella schermata Home)."); return; }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) { if (interactive) alert("Push notifications are unavailable in this browser. On iPhone, add Agent HQ to your Home Screen first."); return; }
   try {
     const reg = await navigator.serviceWorker.register("sw.js");
     if (Notification.permission === "default" && interactive) await Notification.requestPermission();
-    if (Notification.permission !== "granted") { if (interactive) alert("Permesso notifiche negato: abilitalo dalle impostazioni del sito."); return; }
+    if (Notification.permission !== "granted") { if (interactive) alert("Notifications are blocked. Allow them in your browser’s site settings."); return; }
     const { key } = await (await fetch("api/push/key")).json();
     const b64 = key.replace(/-/g, "+").replace(/_/g, "/"), raw = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
     await fetch("api/push/sub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
-    localStorage.setItem("hq_push", "1"); pushBtn.textContent = "🔔 Notifiche ✓"; pushBtn.classList.add("on");
+    localStorage.setItem("hq_push", "1"); pushBtn.querySelector("span").textContent = "Notify on"; pushBtn.title = "Send a test notification"; pushBtn.classList.add("on");
     if (interactive) { jingle(SEASON); fetch("api/push/test", { method: "POST" }); }
-  } catch (e) { if (interactive) alert("Notifiche non attivate: " + e.message); }
+  } catch (e) { if (interactive) alert("Could not enable notifications. " + e.message); }
 }
 pushBtn.onclick = () => setupPush(true);
 if (localStorage.getItem("hq_push") === "1") setupPush(false);
@@ -902,8 +1027,8 @@ seasonSel.onchange = () => {
   if (seasonSel.value === "auto") localStorage.removeItem("hq_season"); else localStorage.setItem("hq_season", seasonSel.value);
   SEASON = seasonNow(); if (order.length) buildOffice(order);
 };
-document.getElementById("termhead").onclick = () => { document.getElementById("termwrap").classList.toggle("open"); term.scrollTop = term.scrollHeight; };
-wrap.addEventListener("pointerdown", () => document.getElementById("termwrap").classList.remove("open"));   // tocco sulla scena = chiude la chat
+document.getElementById("termhead").onclick = () => { document.getElementById("termwrap").classList.toggle("open"); if (innerWidth < 760) cw2.classList.remove("open"); term.scrollTop = term.scrollHeight; };
+wrap.addEventListener("pointerdown", () => { document.getElementById("termwrap").classList.remove("open"); cw2.classList.remove("open"); });   // tocco sulla scena = chiude la chat
 
 let ws;
 function connect() {
@@ -914,16 +1039,23 @@ function connect() {
     const m = JSON.parse(ev.data);
     if (m.type === "init") {
       available = m.available;
+      if (m.world) { WORLD = m.world; (WORLD.items || []).forEach(i => KNOWN.add(i.id)); }
+      if (m.chatter) m.chatter.forEach(x => addChatter(x, true));
       if (!Object.keys(els).length) buildOffice(m.agents);
       if (m.memory) MEM = m.memory;
       applyState(m.state); paintStop(m.state); applyLocks(m.locks); usageData = m.usage || {}; renderUsage();
     } else if (m.type === "state") { applyState(m.state); paintStop(m.state); }
     else if (m.type === "locks") applyLocks(m.locks);
     else if (m.type === "memory") { MEM = m.memory; renderMem(); }
+    else if (m.type === "chatter") addChatter(m.msg);
+    else if (m.type === "world") onWorld(m);
     else if (m.type === "dispatch") onDispatch(m);
     else if (m.type === "usage") { usageData = m.usage; renderUsage(); }
     else if (m.type === "log") addLog(m.agent, m.text, m.kind);
-    else if (m.type === "done") { if (voiceOn && m.ok) { jingle(SEASON); setTimeout(() => speak(m.agent, m.summary || "All done."), 1800); } else if (voiceOn) jingle(SEASON); }
+    else if (m.type === "done" && voiceOn) {
+      jingle(SEASON);
+      if (m.ok) announceCompletion(m.agent, m.summary || "All done.");
+    }
   };
 }
 
@@ -962,9 +1094,9 @@ const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 
 function isoLayout(W, H, portrait) {                      // calcola isola e posizioni: 5 scrivanie ad arco (2 + 1 + 2), casette in fila, Santa in basso al centro
-  const I = ISO, N = I.N = 10, mtop = 102, mbot = 44 / (FK || 1);
-  I.TW = portrait ? Math.min(W / 6.4, (H - mtop - mbot) / 6.2) : Math.min(W * .97 / N, (H - mtop - mbot) / 6.2); I.TH = I.TW / 2; I.ox = W / 2;
-  I.oy = mtop + Math.max(0, (H - mtop - mbot - 6.12 * I.TW) * .45);
+  const I = ISO, N = I.N = worldN(), NH = N / 2 + 1.12, mtop = 102, mbot = 44 / (FK || 1);   // NH = altezza dell'isola in TW (10 -> 6,12)
+  I.TW = portrait ? Math.min(W / 6.4 * 10 / N, (H - mtop - mbot) / (NH + .08)) : Math.min(W * .97 / N, (H - mtop - mbot) / (NH + .08)); I.TH = I.TW / 2; I.ox = W / 2;
+  I.oy = mtop + Math.max(0, (H - mtop - mbot - NH * I.TW) * .45);
   const L = { W, H, portrait, horizon: H * .3 }, at = (u, ds) => { const [gx, gy] = WP(u, ds), p = PX(gx, gy); return { x: p[0], y: p[1], gx, gy }; };
   const sc = portrait ? .78 : 1;
   L.box = portrait ? { w: 1, d: .5, h: .5 } : { w: 1.2, d: .6, h: .55 };
@@ -975,6 +1107,108 @@ function isoLayout(W, H, portrait) {                      // calcola isola e pos
   L.tree = { x: tr.x, y: tr.y, gx: tr.gx, gy: tr.gy }; L.santa = { x: sa.x, y: sa.y };
   return L;
 }
+
+// ===== MONDO DEGLI AGENTI: oggetti costruiti, abbellimenti delle scrivanie, tappeti, isola che cresce =====
+const SEAS_ACC = { winter: ["#e8333a", "#2fb36a", "#ffd24a", "#4dd2ff"], autumn: ["#e8702a", "#c8451e", "#f0b030", "#8a4a1c"], summer: ["#ff7a3a", "#3ab0ff", "#ffd84a", "#ff4a8a"], spring: ["#ff7aa8", "#ffd84a", "#9a7aff", "#ffffff"] };
+const W_COLS = ["#e8333a", "#3a7bff", "#2fb36a", "#f59e0b", "#a855f7"];
+const KIND_R = { snowman: .35, pine: .3, gift: .22, xtree: .4, bench: .5, campfire: .35, lamp: .15, atree: .4, pumpkin: .26, hay: .5, leafpile: .4, fence: .5, palm: .3, umbrella: .2, castle: .45, board: .2, towel: .5, ctree: .4, shroom: .2, flower: .12, flowerbed: .5 };
+const worldKey = () => SEASON + "|" + (WORLD.island | 0) + "|" + (WORLD.items || []).length + "|" + Math.round(ISO.TW);
+function worldSpot(it, taken) {
+  const I = ISO, N = I.N, r = RND((it.seed | 0) + 11), zone = it.zone || "any";
+  const santa = WP(0, 8), tree = LAY && LAY.tree ? [LAY.tree.gx, LAY.tree.gy] : null;
+  const free = (gx, gy, rr) => {
+    if (gx < .8 || gy < .8 || gx > N - .8 || gy > N - .8) return false;
+    for (const o of I.obst) if (!o.w && Math.hypot(gx - o.x, gy - o.y) < (o.r || .3) + rr + .2) return false;
+    for (const q of taken) if (Math.hypot(gx - q[0], gy - q[1]) < .95) return false;
+    for (const d of LAY.desks) if (Math.hypot(gx - d.gx, gy - d.gy) < 1.3) return false;
+    for (const hm of LAY.home) if (Math.hypot(gx - hm.gx, gy - hm.gy) < .95) return false;
+    if (Math.hypot(gx - santa[0], gy - santa[1]) < 1.3) return false;
+    if (tree && Math.hypot(gx - tree[0], gy - tree[1]) < 1.1) return false;
+    return true;
+  };
+  const di = zone.startsWith("desk:") ? order.indexOf(zone.slice(5)) : -1;
+  for (let k = 0; k < 80; k++) {
+    let gx, gy;
+    if (di >= 0 && LAY.desks[di]) { const d = LAY.desks[di], a = r() * 6.2832, rad = 1.5 + r() * 1.1; gx = d.gx + Math.cos(a) * rad; gy = d.gy + Math.sin(a) * rad; }
+    else if (zone === "edge") { const side = Math.floor(r() * 4), t = .9 + r() * (N - 1.8), ins = .9 + r() * 1.2; [gx, gy] = side === 0 ? [t, ins] : side === 1 ? [t, N - ins] : side === 2 ? [ins, t] : [N - ins, t]; }
+    else if (zone === "plaza") { [gx, gy] = WP((r() - .5) * 7, -1.5 + r() * 4.5); }
+    else { gx = 1 + r() * (N - 2); gy = 1 + r() * (N - 2); }
+    if (free(gx, gy, KIND_R[it.kind] || .3)) return [gx, gy];
+  }
+  return null;
+}
+function applyWorld() {                                                   // rimette sull'isola le costruzioni della stagione (posizioni deterministiche dal seme)
+  const I = ISO; if (!LAY || !LAY.desks || !LAY.home) return;
+  I.props = I.props.filter(p => !p.w); I.obst = I.obst.filter(o => !o.w);
+  const taken = [];
+  (WORLD.items || []).filter(it => it.season === SEASON).forEach(it => {
+    const sp = worldSpot(it, taken); if (!sp) return; taken.push(sp);
+    const seed = it.seed | 0, pr = { gx: sp[0], gy: sp[1], kind: it.kind, w: 1, id: it.id, c: W_COLS[seed % 5], c2: (seed >> 3) & 1, ph: (seed % 628) / 100 };
+    if (!KNOWN.has(it.id)) pr.born = I.t || 0;
+    I.props.push(pr); I.obst.push({ x: sp[0], y: sp[1], r: KIND_R[it.kind] || .3, w: 1 });
+  });
+  (WORLD.items || []).forEach(it => KNOWN.add(it.id));
+  I.worldKey = worldKey();
+}
+function drawPropBorn(c, p, S, t) {                                       // comparsa: rimbalzo, bagliore e scintille
+  if (p.born == null) return drawProp(c, p, S, t);
+  const a = ISO.t - p.born; if (a > 1.1) { p.born = null; return drawProp(c, p, S, t); }
+  const [sx, sy] = PX(p.gx, p.gy), k = a < .5 ? Math.max(.05, a / .5) * 1.25 : 1.25 - .25 * Math.min(1, (a - .5) / .6);
+  glow(c, sx, sy - 14, 70, "#ffe27a", .55 * (1 - a / 1.1));
+  c.save(); c.translate(sx, sy); c.scale(k, k); c.translate(-sx, -sy); drawProp(c, p, S, t); c.restore();
+  for (let i = 0; i < 6; i++) { const an = i * 1.05 + a * 3, rr = 18 + a * 40; c.fillStyle = `rgba(255,236,150,${1 - a / 1.1})`; c.fillRect(sx + Math.cos(an) * rr, sy - 20 + Math.sin(an) * rr * .5, 3, 3); }
+}
+function drawProp2(c, p, S, t, sx, sy, s, shadow) {                       // oggetti nuovi costruiti dagli agenti
+  const k = p.kind, A = SEAS_ACC[SEASON];
+  if (k === "bench") { box(c, p.gx - .5, p.gy - .2, 1, .4, .26, ["#b8834c", "#94642f", "#774b1f"]); box(c, p.gx - .5, p.gy - .22, 1, .07, .55, ["#a87642", "#845826", "#6a4219"]); return true; }
+  if (k === "campfire") {
+    shadow(20); for (let i = 0; i < 7; i++) { const a = i * .898; ell(c, sx + Math.cos(a) * 11 * s, sy + Math.sin(a) * 5.5 * s - 2 * s, 4.5 * s, 3.2 * s, i % 2 ? "#7c7c86" : "#6a6a74"); }
+    c.fillStyle = "#5a3a20"; c.fillRect(sx - 9 * s, sy - 5 * s, 18 * s, 4 * s);
+    [["#ff4a1c", 1], ["#ffa21c", .72], ["#ffe27a", .45]].forEach(([col, f], j) => { const hgt = (24 + Math.sin(t * 9 + j * 2) * 4) * s * f, w = 9 * s * f; poly(c, [[sx - w, sy - 5 * s], [sx - w * .3, sy - hgt * .6 - 5 * s], [sx + Math.sin(t * 7 + j) * 2 * s, sy - hgt - 5 * s], [sx + w * .3, sy - hgt * .6 - 5 * s], [sx + w, sy - 5 * s]], col); });
+    glow(c, sx, sy - 14 * s, 62 * s, "#ffb050", .5 + .1 * Math.sin(t * 8)); return true;
+  }
+  if (k === "leafpile") { shadow(20); [[-9, 0, "#e8702a"], [8, 1, "#c8451e"], [0, -2, "#f0b030"], [-3, 3, "#b8360f"], [5, -3, "#d9702a"]].forEach(([dx, dy, col]) => ell(c, sx + dx * s, sy + dy * s - 7 * s, 11 * s, 8 * s, col)); return true; }
+  if (k === "towel") { const Q = (u, v) => PX(p.gx - .45 + .9 * u, p.gy - .26 + .52 * v); for (let q = 0; q < 6; q++) poly(c, [Q(q / 6, 0), Q((q + 1) / 6, 0), Q((q + 1) / 6, 1), Q(q / 6, 1)], q % 2 ? "#ffffff" : p.c); return true; }
+  if (k === "flowerbed") {
+    box(c, p.gx - .5, p.gy - .3, 1, .6, .12, ["#6b4a2a", "#55391f", "#43301a"]);
+    for (let i = 0; i < 8; i++) { const q = PX(p.gx - .4 + hsh(i, 5) * .8, p.gy - .22 + hsh(i, 6) * .44, .12), sw = Math.sin(t * 2 + i + p.ph) * 1.5; c.fillStyle = "#2e8a3a"; c.fillRect(q[0], q[1] - 8 * s, 2, 8 * s); c.fillStyle = A[i % 4]; c.fillRect(q[0] - 2 + sw, q[1] - 12 * s, 6, 6); }
+    return true;
+  }
+  return false;
+}
+function deskDecos(c, pr, B, a, i) {                                      // abbellimenti sul piano della scrivania (sinistra, destra, davanti) + festone sul bordo
+  const list = (WORLD.desk && WORLD.desk[a]) || []; if (!list.length) return;
+  const u = ISO.TW / 60, A = SEAS_ACC[SEASON], col = META[a].color, slots = [[-.34, .17], [.34, -.17], [.3, .17]];
+  let n = 0;
+  list.forEach(d => {
+    if (d === "rug") return;
+    if (d === "garland") {
+      const pts = []; for (let q = 0; q <= 12; q++) { const f = q / 12; pts.push(f < .5 ? pr(-B.w / 2 + B.w * f * 2, B.d / 2, B.h) : pr(B.w / 2, B.d / 2 - B.d * (f - .5) * 2, B.h)); }
+      c.strokeStyle = "#2a2a30"; c.lineWidth = 1.5; c.beginPath(); pts.forEach((p, q) => { const y = p[1] + 2 * u + Math.sin(q * 1.05) * 1.6 * u; q ? c.lineTo(p[0], y) : c.moveTo(p[0], y); }); c.stroke();
+      pts.forEach((p, q) => { if (q % 2) return; const y = p[1] + 3 * u + Math.sin(q * 1.05) * 1.6 * u; glow(c, p[0], y, 9 * u, A[(q / 2) % 4 | 0], .55); c.fillStyle = A[(q / 2) % 4 | 0]; c.fillRect(p[0] - 1.6 * u, y - 1.6 * u, 3.2 * u, 3.2 * u); });
+      return;
+    }
+    const sl = slots[n++ % slots.length], [x, y] = pr(sl[0], sl[1], B.h);
+    if (d === "plant") { c.fillStyle = "#b4573a"; c.fillRect(x - 4 * u, y - 5 * u, 8 * u, 5 * u); [[-3, -9, 3.4], [3, -10, 3.4], [0, -13, 3.8]].forEach(([dx, dy, r]) => ell(c, x + dx * u, y + dy * u, r * u, r * u, "#3fae4a")); ell(c, x, y - 15 * u, 2.2 * u, 2.2 * u, A[0]); }
+    else if (d === "mug") { c.fillStyle = "#f4f1e8"; c.fillRect(x - 3 * u, y - 6 * u, 6 * u, 6 * u); c.strokeStyle = "#f4f1e8"; c.lineWidth = 1.4 * u; c.strokeRect(x + 3 * u, y - 5 * u, 2.4 * u, 3 * u); ell(c, x, y - 6 * u, 3 * u, 1.1 * u, "#5a3320"); c.fillStyle = "rgba(255,255,255,.55)"; c.fillRect(x - 1.5 * u, y - 11 * u, 1.2 * u, 3.4 * u); c.fillRect(x + .8 * u, y - 12 * u, 1.2 * u, 3.4 * u); }
+    else if (d === "lamp") { ell(c, x, y, 4.5 * u, 1.8 * u, "#2a2a30"); c.fillStyle = "#3a3a42"; c.fillRect(x - .8 * u, y - 13 * u, 1.6 * u, 13 * u); poly(c, [[x - 5 * u, y - 12 * u], [x + 5 * u, y - 12 * u], [x + 3 * u, y - 17 * u], [x - 3 * u, y - 17 * u]], A[2]); glow(c, x, y - 12 * u, 22 * u, "#ffd27a", .45); }
+    else if (d === "books") { [[11, A[0]], [9.5, A[1]], [8, col]].forEach(([w, cc], q) => { c.fillStyle = cc; c.fillRect(x - w * u / 2, y - (q + 1) * 3.2 * u, w * u, 3 * u); c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(x - w * u / 2, y - (q + 1) * 3.2 * u, w * u, 1 * u); }); }
+    else if (d === "flag") { c.fillStyle = "#3a3a42"; c.fillRect(x - .7 * u, y - 17 * u, 1.4 * u, 17 * u); poly(c, [[x + .7 * u, y - 17 * u], [x + 9 * u, y - 14 * u], [x + .7 * u, y - 10.5 * u]], col); }
+    else if (d === "cactus") { c.fillStyle = "#b4573a"; c.fillRect(x - 3.5 * u, y - 4 * u, 7 * u, 4 * u); c.fillStyle = "#3f9a4a"; c.fillRect(x - 2 * u, y - 13 * u, 4 * u, 9.5 * u); c.fillRect(x - 5 * u, y - 10 * u, 3 * u, 1.8 * u); c.fillRect(x - 5 * u, y - 12.5 * u, 1.8 * u, 3.4 * u); c.fillRect(x + 2 * u, y - 8 * u, 3 * u, 1.8 * u); c.fillRect(x + 3.4 * u, y - 10.5 * u, 1.8 * u, 3.4 * u); ell(c, x, y - 13.5 * u, 1.6 * u, 1.6 * u, A[0]); }
+  });
+}
+function drawRugs(c) {                                                    // tappeti sotto le scrivanie
+  if (!LAY || !LAY.desks) return;
+  order.forEach((a, i) => {
+    if (!((WORLD.desk && WORLD.desk[a]) || []).includes("rug") || !LAY.desks[i]) return;
+    const d = LAY.desks[i], hw = 1.45, hd = 1.0, P = (dx, dy) => PX(d.gx + dx, d.gy + dy + .25), col = META[a].color;
+    poly(c, [P(-hw, -hd), P(hw, -hd), P(hw, hd), P(-hw, hd)], rgba(col, .55));
+    poly(c, [P(-hw + .12, -hd + .12), P(hw - .12, -hd + .12), P(hw - .12, hd - .12), P(-hw + .12, hd - .12)], "rgba(255,255,255,.18)");
+    poly(c, [P(-hw + .3, -hd + .3), P(hw - .3, -hd + .3), P(hw - .3, hd - .3), P(-hw + .3, hd - .3)], rgba(col, .4));
+    for (let q = 0; q < 8; q++) { const f = -hw + (q + .5) * (2 * hw / 8), a0 = P(f, hd), b0 = P(f, hd + .12); c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(b0[0], b0[1]); c.stroke(); }
+  });
+}
+
 function isoBuild() {                                      // cose fisse della stagione: ostacoli, oggetti, animaletti, nuvole
   const I = ISO, N = I.N, r = RND(5 + Math.round(I.TW)), S = SEASON, P = I.portrait, f = (u, ds, pu, pds) => P ? WP(pu, pds) : WP(u, ds);
   I.obst = []; I.props = []; I.crit = []; I.balls = []; I.parts = []; I.rip = []; I.rainUntil = 0; I.nextRain = 20;
@@ -991,6 +1225,7 @@ function isoBuild() {                                      // cose fisse della s
   };
   set[S]();
   if (LAY && LAY.desks) LAY.desks.forEach(d => I.obst.push({ x: d.gx, y: d.gy, r: .62, h: .9 }));   // le scrivanie fermano le palle basse
+  applyWorld();
   const kinds = { winter: "penguin", autumn: "hedgehog", summer: "crab", spring: "bunny" };
   for (let i = 0; i < 2; i++) I.crit.push({ k: kinds[S], x: 2 + r() * (N - 4), y: 2 + r() * (N - 4), z: 0, vz: 0, tx: 5, ty: 5, wait: r() * 2, face: 1, ph: r() * 6 });
   for (let i = 0; i < 3; i++) addBall(2 + r() * 6, 2 + r() * 6, 3 + r() * 3);
@@ -1007,6 +1242,7 @@ function isoBuild() {                                      // cose fisse della s
     const pr = (gx, gy, z = 0) => [cx + (gx - gy) * TW / 2, cy + (gx + gy) * TH / 2 - z * TH * 1.15];
     box(c, -B.w / 2, -B.d / 2, B.w, B.d, B.h, SEASON === "summer" ? ["#d9b073", "#b78d52", "#98733c"] : ["#a47a52", "#85603a", "#6a4a2a"], pr);
     poly(c, [pr(-B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h), pr(B.w / 2, B.d / 2, B.h - .07), pr(-B.w / 2, B.d / 2, B.h - .07)], "rgba(0,0,0,.18)");   // bordo del piano
+    deskDecos(c, pr, B, a, i);
   });
   I.isl = [[.07, .3, .9], [.92, .2, .7], [.14, .66, .6], [.9, .6, 1]].map(([fx, fy, s]) => ({ x: fx * I.W, y: fy * I.H, s, ph: r() * 6 }));
   I.flies = Array.from({ length: 12 }, () => ({ x: 1 + r() * (N - 2), y: 1 + r() * (N - 2), z: .6 + r() * 1.5, a: r() * 6.3, ph: r() * 6.3 }));
@@ -1112,6 +1348,7 @@ function drawIsland(c, S, t) {
 function drawProp(c, p, S, t) {
   const [sx, sy] = PX(p.gx, p.gy), s = ISO.TW / 80, k = p.kind;
   const shadow = (rx) => ell(c, sx + 3 * s, sy + 2 * s, rx * s, rx * .45 * s, "rgba(0,0,0,.22)");
+  if (drawProp2(c, p, S, t, sx, sy, s, shadow)) return;
   if (k === "xtree") {
     c.save(); c.translate(sx, sy); c.scale(1.25, 1.25); c.translate(-sx, -sy); shadow(30); c.fillStyle = "#6b4423"; c.fillRect(sx - 4 * s, sy - 12 * s, 8 * s, 12 * s);
     [[50, 16, 1], [42, 38, 1], [32, 58, 1], [22, 76, 1]].forEach(([w, y, _], i) => { poly(c, [[sx - w * s / 2, sy - y * s], [sx + w * s / 2, sy - y * s], [sx, sy - (y + 30) * s]], i % 2 ? "#1f7a3c" : "#2a9150"); poly(c, [[sx, sy - (y + 30) * s], [sx + w * s * .22, sy - (y + 18) * s], [sx - w * s * .22, sy - (y + 18) * s]], "#f4f8ff"); });
@@ -1234,10 +1471,11 @@ function isoFrame(ts) {
   const c = ISO.cx, c2 = ISO.x2, S = TH_[SEASON], W = ISO.W, H = ISO.H;
   ISO.ag = agentsNow(); ISO.crit.forEach(k => stepCrit(k, dt)); stepBalls(dt); spawnParts(dt, t); stepParts(dt, t);
   [c, c2].forEach(x => { x.setTransform(.5, 0, 0, .5, 0, 0); x.clearRect(0, 0, W, H); });
-  drawSky(c, S, t); drawIsland(c, S, t); driftClouds(c, ISO.clFront, CLOUD_PAL[SEASON], dt);
+  if (ISO.worldKey !== worldKey()) applyWorld();
+  drawSky(c, S, t); drawIsland(c, S, t); drawRugs(c); driftClouds(c, ISO.clFront, CLOUD_PAL[SEASON], dt);
   ISO.ag.forEach(a => ell(c, a.sx + 4, a.sy - 3, 22, 8, "rgba(0,0,0,.3)"));                  // ombre degli personaggi
   LAY.desks.forEach((d, i) => { const w = lastState && order[i] && lastState[order[i]] && lastState[order[i]].status === "working"; if (w) glow(c, d.x, d.y - 8, 70, META[order[i]].color, .4); });
-  const items = [...ISO.props.map(p => ({ d: p.gx + p.gy, f: () => drawProp(c, p, S, t) })), ...ISO.crit.map(k => ({ d: k.x + k.y, f: () => drawCrit(c, k) })), ...ISO.balls.map(b => ({ d: b.x + b.y, f: () => drawBall(c, b, S) }))];
+  const items = [...ISO.props.map(p => ({ d: p.gx + p.gy, f: () => drawPropBorn(c, p, S, t) })), ...ISO.crit.map(k => ({ d: k.x + k.y, f: () => drawCrit(c, k) })), ...ISO.balls.map(b => ({ d: b.x + b.y, f: () => drawBall(c, b, S) }))];
   items.sort((a, b) => a.d - b.d).forEach(i => i.f());
   ISO.rip.forEach(r => { const p = PX(r.x, r.y); c.strokeStyle = `rgba(190,225,255,${.7 - r.t * 1.4})`; c.lineWidth = 2; c.beginPath(); c.ellipse(p[0], p[1], r.t * 26, r.t * 12, 0, 0, 6.2832); c.stroke(); });
   for (const p of ISO.parts) { const q = PX(p.x, p.y, p.z); if (p.k === "rain") { c.strokeStyle = p.col; c.lineWidth = 2; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - 2, q[1] - 14); c.stroke(); } else { c.globalAlpha = clamp(p.life * 1.2, 0, 1); c.fillStyle = p.col; if (p.k === "leaf" || p.k === "petal") { c.fillRect(q[0], q[1], p.sz + 2, p.sz - (Math.sin(t * 5 + p.ph) > 0 ? 1 : 0)); } else c.fillRect(q[0], q[1], p.sz, p.sz); c.globalAlpha = 1; } }
@@ -1261,6 +1499,153 @@ new ResizeObserver(() => isoResize()).observe(office);
 sceneHTML = () => `<canvas id="asc"></canvas><canvas id="asc2"></canvas>`; pile = () => "";
 const _buildOffice = buildOffice; buildOffice = function (a) { _buildOffice(a); isoAttach(); };
 requestAnimationFrame(isoFrame);
+
+// ===== AUTONOMIA DEGLI AGENTI FERMI: si muovono, costruiscono, allargano la mappa (decisioni via Ollama) =====
+const IDLE_GAP = 13000;                 // un "pensiero" ogni ~13 s; Ollama e' interrogato al piu' ogni IDLE_MIN_INTERVAL lato server
+let idleThinkAt = 0, buildCount = 0;
+const IDLE_LINES = {
+  wander: ["Just stretching my legs.", "Off I go!", "Back in a bit.", "Taking a little walk."],
+  build: ["Building something!", "One more little thing.", "Making it cozy."],
+  expand: ["Room to grow!", "A bigger world!", "More space for everyone."],
+  rest: ["Taking a breather.", "Resting my feet.", "Just chilling."],
+};
+function idlePool() {
+  return order.filter(a => {
+    const e = els[a], s = lastState && lastState[a];
+    return e && s && (s.status === "idle" || s.status === "waiting") && !s.mood && !e.root.classList.contains("off");
+  });
+}
+function roamGoal() {
+  const N = ISO.N;
+  for (let k = 0; k < 14; k++) {
+    const gx = 1 + Math.random() * (N - 2), gy = 1 + Math.random() * (N - 2), p = PX(gx, gy);
+    let ok = true;
+    for (const d of LAY.desks) if (Math.hypot(p[0] - d.x, p[1] - d.y) < deskR() * 1.25) { ok = false; break; }
+    if (ok) return { x: p[0], y: p[1] };
+  }
+  return null;
+}
+function buildProp(e) {
+  if (ISO.props.length > 64) return;                       // tetto: non appesantire la scena
+  const [gx, gy] = GX(e.px + (Math.random() - .5) * 30, e.py - 4 + (Math.random() - .5) * 20);
+  const kinds = { winter: ["gift", "snowman"], autumn: ["pumpkin", "hay"], summer: ["castle", "board"], spring: ["shroom", "flower"] }[SEASON];
+  const kind = kinds[Math.floor(Math.random() * kinds.length)], cols = ["#e8333a", "#3a7bff", "#2fb36a", "#f59e0b", "#a855f7"];
+  ISO.props.push({ gx: clamp(gx, .6, ISO.N - .6), gy: clamp(gy, .6, ISO.N - .6), kind, c: cols[buildCount % cols.length], c2: buildCount % 2, ph: Math.random() * 6 });
+  buildCount++;
+}
+function expandMap(e) {
+  if (ISO.isl.length < 9) ISO.isl.push({ x: Math.random() * ISO.W, y: ISO.H * (.12 + Math.random() * .45), s: .45 + Math.random() * .55, ph: Math.random() * 6 });
+  buildProp(e);
+  if (ISO.crit.length < 5) { const N = ISO.N; ISO.crit.push({ k: { winter: "penguin", autumn: "hedgehog", summer: "crab", spring: "bunny" }[SEASON], x: 1 + Math.random() * (N - 2), y: 1 + Math.random() * (N - 2), z: 0, vz: 0, tx: N / 2, ty: N / 2, wait: 1, face: 1, ph: Math.random() * 6 }); }
+}
+function doIdle(agent, action) {
+  const e = els[agent]; if (!e) return;
+  const s = lastState && lastState[agent];
+  if (s && s.status === "waiting" && (action === "build" || action === "expand")) action = "wander";   // chi aspetta un lock non costruisce
+  const lines = IDLE_LINES[action] || IDLE_LINES.rest, line = lines[Math.floor(Math.random() * lines.length)];
+  if (action === "wander") {
+    const g = roamGoal(); if (!g) return;
+    e.at = "roam"; e.goal = { x: g.x, y: g.y }; e.bias = Math.random() < .5 ? 1 : -1;
+    e.root.classList.remove("home"); e.root.classList.add("walking");
+  } else if (action === "build") { buildProp(e); }
+  else if (action === "expand") { expandMap(e); }
+  e.bubble.textContent = line;
+  if (action !== "rest" && !e.root.classList.contains("off")) speak(agent, line);
+}
+async function idleTick() {
+  if (document.hidden) return;
+  const now = Date.now(); if (now - idleThinkAt < IDLE_GAP) return; idleThinkAt = now;
+  const pool = idlePool(); if (!pool.length) return;
+  const agent = pool[Math.floor(Math.random() * pool.length)];
+  let action = "rest";
+  try {
+    const r = await fetch("api/idle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent }) });
+    action = (await r.json()).action || "rest";
+  } catch (e) { action = "rest"; }
+  doIdle(agent, action);
+}
+setInterval(idleTick, IDLE_GAP + 1500);
+
+// ===== SECONDA CHAT: cosa si dicono fra loro gli agenti (colori per mittente, lati alternati) =====
+const chat2 = document.getElementById("chat2"), cw2 = document.getElementById("chatwrap2");
+let lastC2 = null, unread2 = 0;
+const hhmmOf = (sec) => new Date(sec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function paintBadge2() { const b = document.getElementById("chatbadge2"); b.textContent = unread2 > 99 ? "99+" : unread2; b.classList.toggle("on", unread2 > 0); }
+function addChatter(m, quiet) {
+  if (!m || !m.text) return;
+  const near = chat2.scrollHeight - chat2.scrollTop - chat2.clientHeight < 90;
+  const gap = !lastC2 || m.at - lastC2.at > 120;
+  if (gap) { const sep = document.createElement("div"); sep.className = "msg sys"; sep.innerHTML = `<div class="bub">${hhmmOf(m.at)}</div>`; chat2.appendChild(sep); }
+  const side = gap ? "l" : (lastC2.from === m.from ? lastC2.side : (lastC2.side === "l" ? "r" : "l"));
+  const d = mkMsg(m.from, "bot " + side), label = META[m.from]?.label || m.from;
+  const to = m.to === "all" ? ` <span class="to">&rarr; everyone</span>` : m.to ? ` <span class="to">&rarr; ${nameHtml(m.to)}</span>` : "";
+  d.innerHTML = `<div class="av">${ICON[m.from] || "🤖"}</div><div class="col"><div class="who">${esc(label)}${to}<span class="tm">${hhmmOf(m.at)}</span></div><div class="bub"></div></div>`;
+  d.querySelector(".bub").innerHTML = deco(m.text);
+  chat2.appendChild(d); lastC2 = { from: m.from, side, at: m.at };
+  while (chat2.childElementCount > 320) chat2.removeChild(chat2.firstChild);
+  document.getElementById("chatlast2").textContent = label + (m.to && m.to !== "all" ? " → " + (META[m.to]?.label || m.to) : "") + ": " + m.text;
+  if (quiet) return;
+  cw2.classList.remove("ping"); void cw2.offsetWidth; cw2.classList.add("ping");
+  if (!cw2.classList.contains("open")) { unread2++; paintBadge2(); } else if (near) chat2.scrollTo({ top: chat2.scrollHeight, behavior: "smooth" });
+}
+document.getElementById("chathead2").onclick = () => {
+  cw2.classList.toggle("open");
+  if (cw2.classList.contains("open")) { unread2 = 0; paintBadge2(); if (innerWidth < 760) document.getElementById("termwrap").classList.remove("open"); chat2.scrollTop = chat2.scrollHeight; }
+};
+
+// ===== MONDO: eventi in diretta + pannello con i parametri =====
+function builderWalk(ev) {                                                // chi ha costruito va a mettere l'oggetto sul posto
+  if (!ev || ev.action !== "item") return;
+  const who = ev.builder || ev.by, e = els[who], s = lastState && lastState[who]; if (!e || !s || s.status !== "idle") return;
+  const p = ISO.props.find(q => q.id === ev.id); if (!p) return;
+  const pt = PX(p.gx, p.gy); e.at = "roam"; e.goal = { x: pt[0] - 26, y: pt[1] + 12 }; e.bias = 1;
+  e.root.classList.remove("home"); e.root.classList.add("walking");
+}
+function onWorld(m) {
+  const before = WORLD.island | 0; WORLD = m.world; const ev = m.event;
+  if (m.reset) { KNOWN.clear(); (WORLD.items || []).forEach(i => KNOWN.add(i.id)); ISO.worldKey = ""; fit(); isoResize(); }
+  else if ((WORLD.island | 0) !== before) { fit(); isoResize(); }
+  else if (ev && ev.action === "desk") isoResize();
+  else if (ev && ev.action === "item") { ISO.worldKey = ""; applyWorld(); }
+  renderWorld(); builderWalk(ev);
+}
+const worldPanel = document.getElementById("worldpanel");
+const wPost = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(r => r.json());
+function renderWorld() {
+  if (worldPanel.style.display !== "block") return;
+  const W = WORLD, s = W.settings || {}, caps = W.caps || {}, N = worldN();
+  const cnt = (W.items || []).filter(i => i.season === SEASON).length;
+  const nb = W.next_at ? Math.max(0, Math.round((W.next_at - Date.now() / 1000) / 60)) : null;
+  const rows = (W.log || []).slice(-8).reverse().map(e => `<div class="wlog"><span>${hhmmOf(e.at)}</span><span>${nameHtml(e.by)} ${esc(e.text || "")}${e.builder && e.builder !== e.by ? ` <i>(with ${esc(META[e.builder]?.label || e.builder)})</i>` : ""}</span></div>`).join("") || `<div class="lg">Nothing built yet.</div>`;
+  const deskRows = order.map(a => `<span class="wd">${nameHtml(a)} ${(W.desk && W.desk[a] || []).length}</span>`).join("");
+  const chk = (k, label) => `<label class="wset">${label}<input type="checkbox" data-k="${k}" ${s[k] ? "checked" : ""}></label>`;
+  const num = (k, label, scale, step) => `<label class="wset">${label}<input type="number" min="0" step="${step || 1}" data-k="${k}" data-scale="${scale || 1}" value="${+(s[k] / (scale || 1)).toFixed(2)}"></label>`;
+  worldPanel.innerHTML = `<h3>World · built by the agents</h3>
+    <div class="lg">Island ${N}×${N} (level ${W.island | 0} of ${caps.level ?? "?"}) · ${esc(SEASON)}: ${cnt} of ${caps.items ?? "?"} builds${nb !== null && s.enabled ? ` · next in ~${nb} min` : ""}</div>
+    <div class="wbar"><i style="width:${Math.min(100, 100 * (W.island | 0) / Math.max(1, caps.level || 1))}%"></i></div>
+    <h4>Desk extras</h4><div>${deskRows}</div>
+    <h4>Settings (saved)</h4>
+    ${chk("enabled", "Agents build on their own")}${chk("only_when_quiet", "Only when nobody is working")}${chk("watchers_only", "Only while someone is watching")}
+    ${num("interval_min_s", "Build every (min), from", 60)}${num("interval_max_s", "… up to (min)", 60)}
+    ${num("ai_calls_per_day", "Idea calls per day (local model)", 1)}${num("max_items_per_season", "Max builds per season", 1)}
+    ${num("max_island_level", "Max island level", 1)}${num("max_desk_decos", "Max extras per desk", 1)}
+    <div class="lg" style="margin-top:6px">Ideas come from the local Ollama model (free) up to the daily cap, then random. Claude, Codex and Agy are never used to build.</div>
+    <div class="wbtns"><button id="wbuild">Build something now</button><button id="wreset" class="danger">Reset world</button></div>
+    <h4>Recent builds</h4>${rows}`;
+  worldPanel.querySelectorAll("input").forEach(el => el.onchange = async () => {
+    const k = el.dataset.k, v = el.type === "checkbox" ? el.checked : parseFloat(el.value) * (+el.dataset.scale || 1);
+    if (el.type !== "checkbox" && !isFinite(v)) return;
+    const r = await wPost("api/world/settings", { [k]: v }); WORLD = r; renderWorld();
+  });
+  document.getElementById("wbuild").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "Building…"; try { await wPost("api/world/build", { season: SEASON }); } catch (x) {} renderWorld(); };
+  document.getElementById("wreset").onclick = async (e) => { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "Tap again to erase everything"; return; } WORLD = await wPost("api/world/reset"); onWorld({ world: WORLD, reset: true }); };
+}
+document.getElementById("worldbtn").onclick = async () => {
+  const open = worldPanel.style.display !== "block";
+  ["devpanel", "mempanel"].forEach(id => document.getElementById(id).style.display = "none");
+  worldPanel.style.display = open ? "block" : "none";
+  if (open) { try { WORLD = await (await fetch("api/world")).json(); } catch (e) {} renderWorld(); }
+};
 
 connect();
 </script>

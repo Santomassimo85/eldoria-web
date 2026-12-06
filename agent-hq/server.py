@@ -79,7 +79,7 @@ async def gate(request, call_next):
         return await call_next(request)
     if request.url.path == "/":
         return _login_page()
-    return HTMLResponse("Non autorizzato", status_code=401)
+    return HTMLResponse("Unauthorized", status_code=401)
 
 
 @app.post("/login")
@@ -88,13 +88,13 @@ async def login(request: Request):
     if _is_local(request.scope, request.headers, request.client):
         return HTMLResponse("<meta http-equiv=refresh content='0;url=/'>")
     if auth.locked(ip):
-        return _login_page("Troppi tentativi. Riprova fra 15 minuti.", 429)
+        return _login_page("Too many attempts. Try again in 15 minutes.", 429)
     form = parse_qs((await request.body()).decode("utf-8", "replace"))
     cookie = auth.login((form.get("password") or [""])[0], ua, ip)
     if not cookie:
         await asyncio.sleep(1.5)
-        return _login_page("Password errata.")
-    resp = HTMLResponse("<meta http-equiv=refresh content='0;url=./'><p>Ok, entro...</p>")
+        return _login_page("Incorrect password.")
+    resp = HTMLResponse("<meta http-equiv=refresh content='0;url=./'><p>Signing in…</p>")
     resp.set_cookie(auth.COOKIE, cookie, max_age=auth.COOKIE_MAX_AGE, httponly=True, secure=True,
                     samesite="strict", path=MOUNT)
     return resp
@@ -261,7 +261,7 @@ File del progetto (solo nomi):
 Task: {prompt}
 
 Rispondi SOLO con un JSON, senza testo attorno:
-{{"agent":"ollama|kilo|codex|claude|agy","target_file":"percorso/relativo o stringa vuota","reason":"max 12 parole","refined_prompt":"il task riscritto in modo chiaro"}}"""
+{{"agent":"ollama|kilo|codex|claude|agy","target_file":"percorso/relativo o stringa vuota","reason":"max 12 words in English","refined_prompt":"il task riscritto in modo chiaro"}}"""
 
 
 def heuristic_route(prompt: str) -> dict:
@@ -277,7 +277,7 @@ def heuristic_route(prompt: str) -> dict:
     else:
         agent = "claude"
     m = re.search(r"[\w./-]+\.(?:jsx?|tsx?|py|css|html|json|md|gd|txt|rules)\b", prompt)
-    return {"agent": agent, "target_file": m.group(0) if m else "", "reason": "euristica (router Ollama non disponibile)",
+    return {"agent": agent, "target_file": m.group(0) if m else "", "reason": "Rule-based routing (Ollama router unavailable)",
             "refined_prompt": prompt}
 
 
@@ -303,7 +303,7 @@ async def route(prompt: str) -> dict:
         data["refined_prompt"] = data.get("refined_prompt") or prompt
         return data
     except Exception as e:
-        await log("ollama", f"Router fallito ({e}), uso l'euristica.", "err")
+        await log("ollama", f"Router failed ({e}). Using rule-based routing.", "err")
         return heuristic_route(prompt)
 
 
@@ -455,7 +455,7 @@ def kill_tree(proc):
     try:
         if os.name == "nt":
             subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], creationflags=NOWIN,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8, check=True)
         else:
             proc.kill()
     except Exception:
@@ -594,12 +594,21 @@ async def run_agent(agent: str, prompt: str, target: str, chat: bool = False, de
         await push_locks()
     try:
         if not is_available(agent):
-            raise RuntimeError("CLI non disponibile (non e' nel PATH o manca il modello)")
+            raise RuntimeError("CLI unavailable (missing from PATH or model unavailable)")
         cmd, stdin_text = build_cmd(agent, prompt, chat)
         await set_state(agent, "working", "On it!" + (f" ({target})" if target else ""), task_label, mood="")
         if not chat:
             asyncio.create_task(banter_event("start", agent))
         await log(agent, "$ " + " ".join(cmd[:4]) + (" ..." if len(cmd) > 4 else ""), "sys")
+        if agent == "codex":
+            last_output[agent] = []
+            answer = await _capture(cmd, stdin_text, deadline or AGENT_TIMEOUT_S, agent)
+            if not answer.strip():
+                raise RuntimeError("no response")
+            last_output[agent] = answer.strip().splitlines()[-25:]
+            await set_state(agent, "idle", "Done! Who's next?", "")
+            await log(agent, "Completed.", "sys")
+            return True, ""
         proc = await asyncio.create_subprocess_exec(
             *cmd, cwd=str(cur_dir()), creationflags=NOWIN,
             stdin=asyncio.subprocess.PIPE if stdin_text is not None else asyncio.subprocess.DEVNULL,
@@ -634,11 +643,11 @@ async def run_agent(agent: str, prompt: str, target: str, chat: bool = False, de
         if timed_out:
             why = "too slow"
         elif code != 0:
-            why = (hit.group(0) if hit else f"codice {code}")
+            why = (hit.group(0) if hit else f"exit code {code}")
         elif hit and len(lines) <= 3 and len(tail) < 400:
             why = hit.group(0)  # uscita 0 ma risposta cortissima che e' solo un errore di credito/accesso
         elif not lines:
-            why = "nessuna risposta"
+            why = "no response"
         ok = not why
         if ok:
             await set_state(agent, "idle", "Done! Who's next?", "")
@@ -651,7 +660,13 @@ async def run_agent(agent: str, prompt: str, target: str, chat: bool = False, de
             await log(agent, f"Failed: {why}", "err")
     except Exception as e:
         why = str(e)
-        await set_state(agent, "idle", f"Error: {e}", "", mood=mood_of(why))
+        mood = mood_of(why)
+        if agent == "codex":
+            mood = "broke" if isinstance(e, CodexCLIError) and e.exhausted else "error"
+            if mood == "broke":
+                mark_exhausted(agent)
+            print(f"Codex task failed: {why}", file=sys.stderr, flush=True)
+        await set_state(agent, "idle", f"Error: {e}", "", mood=mood)
         await log(agent, f"Error: {e}", "err")
     finally:
         if lock is not None:
@@ -866,10 +881,8 @@ def _codex_snapshot():
 async def _usage_codex():
     m, mt = await asyncio.to_thread(_codex_snapshot)
     if not m or time.time() - mt > 900:     # snapshot assente o vecchio: una mini-richiesta in sola lettura lo rinnova
-        try:
-            await _capture([shutil.which("codex") or "codex", "exec", "--sandbox", "read-only", "-"], "Reply with exactly: OK", 90)
-        except Exception:
-            pass
+        await _capture([shutil.which("codex") or "codex", "exec", "--sandbox", "read-only", "-"],
+                       "Reply with exactly: OK", 90, "codex")
         m, mt = await asyncio.to_thread(_codex_snapshot)
     if not m:
         raise RuntimeError("no codex rate-limit data")
@@ -1020,7 +1033,7 @@ GRUMBLE = {  # frustrazione da lavoro
 async def say(agent: str, text: str, hold: int = 8, to: str = ""):
     await set_state(agent, bubble=text)
     if to:
-        await log(agent, f"to {META_NAME[to]}: {text}", "sys")
+        await chatter(agent, to, text)
 
     async def back():
         await asyncio.sleep(hold)
@@ -1161,6 +1174,66 @@ async def api_personality_set(body: dict):
     return d
 
 
+# ----------------------------- AUTONOMIA DEGLI AGENTI FERMI (0 token: decide Ollama, raramente) -----------------------------
+# Gli agenti inattivi possono muoversi, costruire o allargare la mappa. La decisione e'
+# scaricata a Ollama con un prompt minuscolo (max ~6 token) e al piu' una volta ogni
+# IDLE_MIN_INTERVAL secondi; nel frattempo si usa una scelta locale (zero token).
+IDLE_ACTIONS = ("wander", "rest")        # costruire e allargare ora lo fa world_loop (persistente)
+IDLE_MIN_INTERVAL = float(os.environ.get("HQ_IDLE_INTERVAL", "40"))
+_idle_last = [0.0]
+_idle_lock = __import__("threading").Lock()
+
+IDLE_PROMPT = ("You are {agent}, a tiny pixel-art helper living on a floating island. "
+               "You are idle right now. Choose ONE next action from this list: "
+               "wander, rest. Reply with exactly one word, nothing else.")
+
+IDLE_LINES = {
+    "wander": ["Just stretching my legs.", "Off I go!", "Back in a bit.", "Taking a little walk."],
+    "build": ["Building something!", "One more little thing.", "Making it cozy."],
+    "expand": ["Room to grow!", "A bigger world!", "More space for everyone."],
+    "rest": ["Taking a breather.", "Resting my feet.", "Just chilling."],
+}
+
+
+def _idle_ollama(agent: str) -> str:
+    import urllib.request
+    q = IDLE_PROMPT.format(agent=agent)
+    try:
+        req = urllib.request.Request(
+            "http://127.0.0.1:11434/api/generate", method="POST",
+            headers={"Content-Type": "application/json"},
+            data=json.dumps({"model": OLLAMA_MODEL, "prompt": q, "stream": False,
+                             "options": {"num_predict": 6, "temperature": .4, "stop": ["\n", "."]}}).encode())
+        with urllib.request.urlopen(req, timeout=20) as r:
+            t = json.load(r).get("response", "").strip().lower()
+        for a in IDLE_ACTIONS:
+            if a in t:
+                return a
+    except Exception:
+        pass
+    return ""
+
+
+async def idle_decision(agent: str) -> str:
+    """Una decisione per un agente fermo: Ollama se disponibile (raramente), altrimenti scelta locale (0 token)."""
+    if not OLLAMA_MODEL or not shutil.which("ollama"):
+        return random.choice(IDLE_ACTIONS)
+    now = time.time()
+    with _idle_lock:
+        if now - _idle_last[0] < IDLE_MIN_INTERVAL:
+            return random.choice(IDLE_ACTIONS)      # throttled: nessun token speso
+        _idle_last[0] = now
+    a = await asyncio.to_thread(_idle_ollama, agent)
+    return a or random.choice(IDLE_ACTIONS)
+
+
+@app.post("/api/idle")
+async def api_idle(body: dict):
+    agent = body.get("agent") if body.get("agent") in AGENTS else random.choice(AGENTS)
+    action = await idle_decision(agent)
+    return {"agent": agent, "action": action, "line": random.choice(IDLE_LINES.get(action, IDLE_LINES["rest"]))}
+
+
 # ----------------------------- DIRETTORE: Claude legge, valuta e smista -----------------------------
 ORCH_PROMPT = """You ({boss}) are the dispatcher of a small team of AI coding agents working on a project. Read the user's message (it may be in Italian) and decide.
 
@@ -1188,18 +1261,39 @@ Reply with ONLY this JSON, no other text:
 {{"kind":"chat|task","reply":"","importance":3,"difficulty":3,"agent":"claude|codex|kilo|agy|ollama","target_file":"relative/path or empty","reason":"max 12 words in English","refined_prompt":"clear English task"}}"""
 
 
+class CodexCLIError(RuntimeError):
+    def __init__(self, message: str, exhausted: bool = False):
+        super().__init__(message)
+        self.exhausted = exhausted
+
+
 async def _capture(cmd: list[str], stdin_text: str, timeout: int, who: str = "claude") -> str:
     proc = await asyncio.create_subprocess_exec(*cmd, cwd=str(cur_dir()), creationflags=NOWIN, stdin=asyncio.subprocess.PIPE,
-                                                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+                                                stdout=asyncio.subprocess.PIPE,
+                                                stderr=asyncio.subprocess.PIPE if who == "codex" else asyncio.subprocess.DEVNULL,
                                                 env={**os.environ, "PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"})
     live_procs[proc.pid] = (who, proc)
+    communication = asyncio.create_task(proc.communicate(stdin_text.encode("utf-8")))
     try:
-        out, _ = await asyncio.wait_for(proc.communicate(stdin_text.encode("utf-8")), timeout=timeout)
+        out, err = await asyncio.wait_for(asyncio.shield(communication), timeout=timeout)
     except asyncio.TimeoutError:
-        proc.kill()
+        await asyncio.to_thread(kill_tree, proc)
+        await communication
+        if who == "codex":
+            raise CodexCLIError(f"too slow (timed out after {timeout} seconds)") from None
+        raise
+    except asyncio.CancelledError:
+        await asyncio.to_thread(kill_tree, proc)
+        await communication
         raise
     finally:
         live_procs.pop(proc.pid, None)
+    if who == "codex" and proc.returncode:
+        diagnostics = ANSI.sub("", err.decode("utf-8", "replace")).splitlines()
+        errors = [line.strip() for line in diagnostics if line.lstrip().lower().startswith("error:")]
+        detail = errors[-1][:400] if errors else ""
+        exhausted = bool(re.search(r"usage limit (?:reached|exceeded)|hit your usage limit|insufficient_quota", detail, re.I))
+        raise CodexCLIError(f"exit code {proc.returncode}" + (f" ({detail})" if detail else ""), exhausted)
     return ANSI.sub("", out.decode("utf-8", "replace"))
 
 
@@ -1260,9 +1354,15 @@ async def orchestrate(prompt: str, exclude=()) -> dict:
             data = _extract_plan(text)
             return _norm_plan(data, prompt, by)
         except Exception as e:
-            if by in BOSS_CHAIN and mood_of(text[-400:]) == "broke" and FAIL_RX.search(text[-400:]):
+            if isinstance(e, CodexCLIError) and e.exhausted:
+                mark_exhausted(by)
+            elif by in BOSS_CHAIN and by != "codex" and mood_of(text[-400:]) == "broke" and FAIL_RX.search(text[-400:]):
                 mark_exhausted(by)                      # niente credito: il prossimo del giro fa da main
-            await log(by, f"Dispatcher failed ({type(e).__name__}), trying the next option.", "err")
+            detail = str(e) if by == "codex" and not isinstance(e, ValueError) else type(e).__name__
+            message = f"Dispatcher failed ({detail}), trying the next option."
+            if by == "codex":
+                print(f"Codex {message}", file=sys.stderr, flush=True)
+            await log(by, message, "err")
     h = heuristic_route(prompt)
     chat = is_chat(prompt)
     return _norm_plan({"kind": "chat" if chat else "task", "agent": h["agent"], "importance": 3, "difficulty": 3,
@@ -1339,10 +1439,330 @@ async def handle_task(prompt: str, mode: str):
     agent, target, refined = plan["agent"], norm_target(plan["target_file"]), plan["refined_prompt"]
     await broadcast({"type": "dispatch", "by": by, "agent": agent, "importance": plan["importance"], "difficulty": plan["difficulty"],
                      "reason": plan["reason"]})
+    asyncio.create_task(chatter(by, agent, f"This one is yours: {plan['reason'] or 'please take it'} (priority {plan['importance']}/5, difficulty {plan['difficulty']}/5).", "dispatch"))
     await log(by, f"Dispatch → {agent.upper()}  ·  importance {plan['importance']}/5  ·  difficulty {plan['difficulty']}/5  ·  {plan['reason']}", "sys")
     await set_state(agent, bubble=f"New task from the boss! ({plan['reason']})")
     who, ok = await run_with_fallback(agent, SAFE_PREFIX + refined + EN_TAIL, target, difficulty=plan["difficulty"])
     await finish(who, ok, await summarize(who, prompt) if ok else "")
+
+
+
+# ----------------------------- CHAT TRA AGENTI (seconda bolla): cosa si dicono fra loro -----------------------------
+CHATTER_FILE = HERE / ".hq_chatter.json"
+CHATTER_KEEP = 120
+try:
+    chatter_hist: list[dict] = json.loads(CHATTER_FILE.read_text(encoding="utf-8"))[-CHATTER_KEEP:]
+except Exception:
+    chatter_hist = []
+
+
+async def chatter(frm: str, to: str, text: str, topic: str = ""):
+    """Un messaggio fra agenti (to = un agente oppure "all"). Va nella seconda chat e resta salvato."""
+    msg = {"id": f"{int(time.time() * 1000):x}{random.randrange(16):x}", "from": frm, "to": to, "text": text[:400], "at": int(time.time()), "topic": topic}
+    chatter_hist.append(msg)
+    del chatter_hist[:-CHATTER_KEEP]
+    try:
+        CHATTER_FILE.write_text(json.dumps(chatter_hist, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    await broadcast({"type": "chatter", "msg": msg})
+
+
+@app.get("/api/chatter")
+async def api_chatter():
+    return chatter_hist
+
+
+# ----------------------------- MONDO: gli agenti costruiscono, abbelliscono le scrivanie e allargano l'isola -----------------------------
+# Tutto e' persistente (.hq_world.json) e i PARAMETRI stanno in .hq_world_settings.json (modificabili dal pannello "World").
+# Costo: le idee le propone SOLO il modello locale (ollama, gratis) con un prompt minuscolo e un tetto di chiamate al giorno;
+# finito il tetto (o senza ollama) si sceglie a caso, a costo zero. Claude/Codex/Agy non vengono MAI usati per costruire.
+WORLD_FILE = HERE / ".hq_world.json"
+WORLD_SET_FILE = HERE / ".hq_world_settings.json"
+WORLD_DEFAULTS = {
+    "enabled": True,              # gli agenti costruiscono da soli
+    "interval_min_s": 420,        # fra una costruzione e la successiva: a caso tra min e max (7-20 min)
+    "interval_max_s": 1200,
+    "ai_calls_per_day": 12,       # tetto di chiamate al modello locale per le idee (poi: scelta casuale, 0 costo)
+    "builders": ["ollama", "kilo"],  # chi "esegue" nella storia; il calcolo vero e' sempre ollama locale o a caso
+    "only_when_quiet": True,      # niente costruzioni mentre qualcuno lavora a un task
+    "watchers_only": True,        # costruiscono solo se qualcuno sta guardando la pagina
+    "max_island_level": 3,        # l'isola cresce da 10x10 fino a (10 + 2*livello)
+    "max_items_per_season": 18,   # costruzioni per stagione
+    "max_desk_decos": 3,          # abbellimenti per scrivania (oltre al tappeto)
+    "island_growth_chance": 0.12, # probabilita' che una costruzione sia un ampliamento (quando serve spazio)
+    "desk_chance": 0.30,          # probabilita' che sia un abbellimento di scrivania
+}
+WORLD_LIMITS = {"interval_min_s": (60, 86400), "interval_max_s": (60, 172800), "ai_calls_per_day": (0, 500),
+                "max_island_level": (0, 5), "max_items_per_season": (0, 60), "max_desk_decos": (0, 6),
+                "island_growth_chance": (0.0, 1.0), "desk_chance": (0.0, 1.0)}
+BUILD_CATALOG = {   # cosa si puo' costruire in ogni stagione (disegnato dal client)
+    "winter": ["snowman", "pine", "gift", "xtree", "bench", "campfire", "lamp"],
+    "autumn": ["atree", "pumpkin", "hay", "lamp", "bench", "campfire", "leafpile", "fence"],
+    "summer": ["palm", "umbrella", "castle", "board", "bench", "towel", "lamp"],
+    "spring": ["ctree", "shroom", "flower", "flowerbed", "bench", "lamp", "fence"],
+}
+KIND_LABEL = {"snowman": "snowman", "pine": "pine tree", "gift": "pile of gifts", "xtree": "decorated tree", "bench": "bench", "campfire": "campfire",
+              "lamp": "lantern post", "atree": "autumn tree", "pumpkin": "pumpkin", "hay": "hay bale", "leafpile": "leaf pile", "fence": "little fence",
+              "palm": "palm tree", "umbrella": "beach umbrella", "castle": "sand castle", "board": "surfboard", "towel": "beach towel",
+              "ctree": "cherry tree", "shroom": "mushroom", "flower": "flower", "flowerbed": "flower bed"}
+DESK_DECOS = ["plant", "mug", "lamp", "books", "flag", "garland", "cactus", "rug"]
+DECO_LABEL = {"plant": "little plant", "mug": "steaming mug", "lamp": "desk lamp", "books": "stack of books", "flag": "pennant",
+              "garland": "string of lights", "cactus": "tiny cactus", "rug": "rug"}
+ZONES = ["plaza", "edge", "desk"]
+_world_lock = __import__("threading").Lock()
+_world_busy = [False]
+
+
+def world_settings() -> dict:
+    try:
+        d = json.loads(WORLD_SET_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        d = {}
+    out = dict(WORLD_DEFAULTS)
+    for k, v in d.items():
+        if k in WORLD_DEFAULTS and type(v) == type(WORLD_DEFAULTS[k]) or (k in WORLD_DEFAULTS and isinstance(WORLD_DEFAULTS[k], float) and isinstance(v, int)):
+            out[k] = v
+    for k, (lo, hi) in WORLD_LIMITS.items():
+        out[k] = type(WORLD_DEFAULTS[k])(max(lo, min(hi, out[k])))
+    out["builders"] = [b for b in out["builders"] if b in ("ollama", "kilo")] or ["ollama"]
+    if out["interval_max_s"] < out["interval_min_s"]:
+        out["interval_max_s"] = out["interval_min_s"]
+    return out
+
+
+def world_settings_save(patch: dict) -> dict:
+    cur = world_settings()
+    for k, v in (patch or {}).items():
+        if k in WORLD_DEFAULTS:
+            cur[k] = v
+    cur = {k: cur[k] for k in WORLD_DEFAULTS}
+    WORLD_SET_FILE.write_text(json.dumps(cur, indent=1), encoding="utf-8")
+    return world_settings()
+
+
+def world_fresh() -> dict:
+    return {"island": 0, "seq": 0, "items": [], "desk": {a: [] for a in AGENTS}, "log": [], "ai": {"day": "", "calls": 0, "total": 0}, "next_at": 0}
+
+
+def world_load() -> dict:
+    try:
+        w = json.loads(WORLD_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        w = {}
+    f = world_fresh()
+    for k in f:
+        w.setdefault(k, f[k])
+    for a in AGENTS:
+        w["desk"].setdefault(a, [])
+    return w
+
+
+def world_save(w: dict):
+    with _world_lock:
+        WORLD_FILE.write_text(json.dumps(w, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def world_view() -> dict:
+    w, s = world_load(), world_settings()
+    season = season_name()
+    return {"island": w["island"], "items": w["items"], "desk": w["desk"], "log": w["log"][-30:], "settings": s, "season": season,
+            "catalog": BUILD_CATALOG, "next_at": w["next_at"], "ai": w["ai"],
+            "caps": {"items": s["max_items_per_season"], "level": s["max_island_level"], "desk": s["max_desk_decos"]}}
+
+
+def _today() -> str:
+    return time.strftime("%Y-%m-%d")
+
+
+def _ai_budget_ok(w: dict, s: dict) -> bool:
+    if w["ai"].get("day") != _today():
+        w["ai"] = {"day": _today(), "calls": 0, "total": w["ai"].get("total", 0)}
+    return w["ai"]["calls"] < s["ai_calls_per_day"]
+
+
+def _propose_ollama(author: str, season: str, action: str, options: list[str], extra: str = "") -> dict | None:
+    """Una sola chiamata minuscola al modello LOCALE (nessun costo in token a pagamento)."""
+    import urllib.request
+    if not OLLAMA_MODEL or not shutil.which("ollama"):
+        return None
+    zones = "plaza (middle), edge (outer border) or desk (near a desk)"
+    if action == "item":
+        q = (f"You are {author}, a tiny pixel-art helper on a floating island in {season}. Choose ONE thing to build for fun and a zone. "
+             f"Things: {', '.join(options)}. Zones: {zones}. {extra}Reply ONLY with JSON like {{\"kind\":\"{options[0]}\",\"zone\":\"edge\"}}")
+    else:
+        q = (f"You are {author}, a tiny pixel-art helper in {season}. Pick ONE decoration for your desk. Options: {', '.join(options)}. "
+             f"{extra}Reply ONLY with JSON like {{\"deco\":\"{options[0]}\"}}")
+    try:
+        req = urllib.request.Request("http://127.0.0.1:11434/api/generate", method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"model": OLLAMA_MODEL, "prompt": q, "stream": False, "format": "json",
+                                                      "options": {"num_predict": 40, "temperature": 0.9}}).encode())
+        with urllib.request.urlopen(req, timeout=25) as r:
+            return json.loads(json.load(r).get("response", "{}"))
+    except Exception:
+        return None
+
+
+def _least_used(options: list[str], used: list[str]) -> str:
+    low = min(used.count(o) for o in options)
+    return random.choice([o for o in options if used.count(o) == low])
+
+
+async def world_build(force: bool = False, author: str = "", season: str = "") -> dict | None:
+    """Una costruzione: sceglie l'autore, l'azione (oggetto / abbellimento scrivania / ampliamento isola), chiede l'idea (locale o a caso), salva e annuncia."""
+    if _world_busy[0]:
+        return None
+    _world_busy[0] = True
+    try:
+        s, w = world_settings(), world_load()
+        season = season if season in BUILD_CATALOG else season_name()
+        pool = [a for a in AGENTS if state[a]["status"] == "idle" and state[a].get("mood") not in ("error", "broke", "annoyed") and is_available(a)]
+        if author and author in AGENTS:
+            pool = [author]
+        if not pool:
+            return None
+        who = random.choice(pool)
+        items_now = [i for i in w["items"] if i.get("season") == season]
+        can_item = len(items_now) < s["max_items_per_season"]
+        can_desk = len(w["desk"].get(who, [])) < s["max_desk_decos"] + (0 if "rug" in w["desk"].get(who, []) else 1)
+        can_island = w["island"] < s["max_island_level"] and len(items_now) >= 4 + 4 * w["island"]
+        acts = []
+        if can_item: acts += ["item"] * 6
+        if can_desk: acts += ["desk"] * max(1, round(10 * s["desk_chance"]))
+        if can_island: acts += ["island"] * max(1, round(10 * s["island_growth_chance"]))
+        if not acts:
+            return None
+        action = random.choice(acts)
+        builder = random.choice(s["builders"])
+        if builder == who:
+            builder = who
+        use_ai = _ai_budget_ok(w, s)
+        ev = {"by": who, "builder": builder, "season": season, "action": action, "at": int(time.time()), "ai": False}
+        if action == "item":
+            opts = BUILD_CATALOG[season]
+            used = [i["kind"] for i in items_now]
+            pick = None
+            if use_ai:
+                pick = await asyncio.to_thread(_propose_ollama, who, season, "item", opts, f"Already built here: {', '.join(sorted(set(used))) or 'nothing'}. Prefer something new. ")
+                if pick is not None:
+                    w["ai"]["calls"] += 1; w["ai"]["total"] += 1; ev["ai"] = True
+            kind = pick.get("kind") if isinstance(pick, dict) and pick.get("kind") in opts else _least_used(opts, used)
+            if used.count(kind) >= 3:
+                kind = _least_used(opts, used)
+            zone = pick.get("zone") if isinstance(pick, dict) and pick.get("zone") in ZONES else random.choice(["plaza", "edge", "edge", "desk"])
+            if zone == "desk":
+                zone = "desk:" + random.choice(AGENTS if who not in AGENTS else [who, who, random.choice(AGENTS)])
+            w["seq"] += 1
+            it = {"id": f"i{w['seq']}", "kind": kind, "season": season, "zone": zone, "seed": random.getrandbits(31), "by": who, "builder": builder, "at": ev["at"]}
+            w["items"].append(it)
+            ev.update({"kind": kind, "zone": zone, "id": it["id"], "text": f"built a {KIND_LABEL.get(kind, kind)}"})
+        elif action == "desk":
+            owner = who if random.random() < 0.8 else random.choice(AGENTS)
+            have = w["desk"].get(owner, [])
+            opts = [d for d in DESK_DECOS if d not in have] or []
+            if not opts:
+                return None
+            pick = None
+            if use_ai:
+                pick = await asyncio.to_thread(_propose_ollama, who, season, "desk", opts, f"Your desk already has: {', '.join(have) or 'nothing'}. ")
+                if pick is not None:
+                    w["ai"]["calls"] += 1; w["ai"]["total"] += 1; ev["ai"] = True
+            deco = pick.get("deco") if isinstance(pick, dict) and pick.get("deco") in opts else random.choice(opts)
+            w["desk"].setdefault(owner, []).append(deco)
+            ev.update({"deco": deco, "owner": owner, "text": f"added a {DECO_LABEL.get(deco, deco)} to {META_NAME.get(owner, owner)}'s desk"})
+        else:
+            w["island"] += 1
+            ev.update({"level": w["island"], "text": f"made the island bigger (level {w['island']})"})
+        w["log"].append(ev)
+        del w["log"][:-60]
+        w["next_at"] = time.time() + random.uniform(s["interval_min_s"], max(s["interval_min_s"], s["interval_max_s"]))
+        world_save(w)
+    finally:
+        _world_busy[0] = False
+    await world_announce(ev)
+    return ev
+
+
+def _wlabel(ev: dict) -> str:
+    if ev["action"] == "item":
+        return KIND_LABEL.get(ev["kind"], ev["kind"])
+    if ev["action"] == "desk":
+        return DECO_LABEL.get(ev["deco"], ev["deco"])
+    return "bigger island"
+
+
+async def world_announce(ev: dict):
+    """Racconta la costruzione nella chat fra agenti (e nei fumetti) e avvisa il sito."""
+    who, bld, nm = ev["by"], ev["builder"], META_NAME
+    label = _wlabel(ev)
+    try:
+        if ev["action"] == "island":
+            ask = random.choice(["There's no room left, let's make the island bigger!", "Everyone's cramped. Shall we stretch the island?", "I'd love more space for all of us!"])
+        elif ev["action"] == "desk":
+            owner = ev["owner"]
+            ask = f"{'My' if owner == who else nm[owner] + chr(39) + 's'} desk looks a bit plain. Could we add a {label}?"
+        else:
+            where = {"plaza": "in the middle", "edge": "by the edge"}.get(ev["zone"].split(":")[0], f"near {nm.get(ev['zone'].split(':')[-1], 'a desk')}'s desk")
+            ask = random.choice([f"I'd love a {label} {where}.", f"What about a {label} {where}?", f"Let's build a {label} {where}!"])
+        if bld != who:
+            await say(who, ask, 7, to=bld)
+            await asyncio.sleep(3)
+            await say(bld, random.choice([f"Sure, {nm[who]}! On it.", f"Leave it to me, {nm[who]}.", "Ooh, nice idea. Building now!"]), 7, to=who)
+            await asyncio.sleep(3)
+        else:
+            await say(who, ask.replace("I'd love", "I'll build").replace("What about", "I'll build").replace("Let's build", "I'll build"), 7, to="all")
+            await asyncio.sleep(2)
+        await broadcast({"type": "world", "world": world_view(), "event": ev})
+        await asyncio.sleep(2)
+        done = random.choice([f"There! A {label}. Lovely.", f"Ta-da! {label.capitalize()} ready.", "Done! Looks great."]) if ev["action"] != "island" else random.choice(["Stretching the edges... done! More room.", "There, the island grew!"])
+        await say(bld, done, 7, to=who if bld != who else "all")
+        if bld != who:
+            await asyncio.sleep(2)
+            await say(who, random.choice([f"Thank you, {nm[bld]}!", "Perfect, I love it.", "Wonderful!"]), 6, to=bld)
+    except Exception:
+        await broadcast({"type": "world", "world": world_view(), "event": ev})
+
+
+async def world_loop():
+    """Ogni 30 s controlla se e' ora di costruire qualcosa (rispettando i parametri)."""
+    await asyncio.sleep(45)
+    while True:
+        try:
+            s, w = world_settings(), world_load()
+            if w["next_at"] == 0:
+                w["next_at"] = time.time() + random.uniform(60, s["interval_min_s"]); world_save(w)
+            due = time.time() >= w["next_at"]
+            quiet = not (s["only_when_quiet"] and any(state[a]["status"] in ("working", "waiting") for a in AGENTS))
+            watched = bool(clients) or not s["watchers_only"]
+            if s["enabled"] and due and quiet and watched:
+                await world_build()
+        except Exception as e:
+            print("world_loop:", e, file=sys.stderr, flush=True)
+        await asyncio.sleep(30)
+
+
+@app.get("/api/world")
+async def api_world():
+    return world_view()
+
+
+@app.post("/api/world/settings")
+async def api_world_settings(body: dict):
+    world_settings_save(body)
+    v = world_view(); await broadcast({"type": "world", "world": v}); return v
+
+
+@app.post("/api/world/build")
+async def api_world_build(body: dict = None):
+    body = body or {}
+    ev = await world_build(force=True, author=str(body.get("agent", "")), season=str(body.get("season", "")))
+    return {"ok": bool(ev), "event": ev, "world": world_view()}
+
+
+@app.post("/api/world/reset")
+async def api_world_reset():
+    w = world_fresh(); world_save(w)
+    v = world_view(); await broadcast({"type": "world", "world": v, "reset": True}); return v
 
 
 # ----------------------------- NOTIFICHE PUSH (anche a telefono bloccato / app chiusa) -----------------------------
@@ -1390,7 +1810,7 @@ def push_all(agent: str, ok: bool, task: str):
     if not d.get("subs"):
         return
     from pywebpush import webpush, WebPushException
-    body = f"{agent.upper()} qui: {task[:140]}" if ok else f"{agent.upper()} non ce l'ha fatta: {task[:90]}"
+    body = f"{agent.upper()} finished: {task[:140]}" if ok else f"{agent.upper()} could not finish: {task[:90]}"
     payload = json.dumps({"title": PUSH_TITLES[season_name()], "body": body, "season": season_name(), "ok": ok})
     keep = []
     for sub in d["subs"]:
@@ -1425,7 +1845,7 @@ async def api_push_sub(request: Request):
 
 @app.post("/api/push/test")
 async def api_push_test():
-    await asyncio.to_thread(push_all, "claude", True, "prova di notifica")
+    await asyncio.to_thread(push_all, "claude", True, "Test notification")
     return {"ok": True}
 
 
@@ -1496,7 +1916,8 @@ async def ws_endpoint(ws: WebSocket):
                                    "model": OLLAMA_MODEL, "agents": AGENTS,
                                    "available": {a: is_available(a) for a in AGENTS}, "usage": usage_info(),
                                    "locks": [{"file": f, "agent": a} for f, a in locked_by.items()], "memory": mem_load(),
-                                   "annoyance": {a: round(annoy_now(a)) for a in AGENTS}}))
+                                   "annoyance": {a: round(annoy_now(a)) for a in AGENTS},
+                                   "world": world_view(), "chatter": chatter_hist[-60:]}))
     try:
         while True:
             msg = json.loads(await ws.receive_text())
@@ -1530,6 +1951,7 @@ if __name__ == "__main__":
     async def serve_both():
         asyncio.create_task(usage_loop())
         asyncio.create_task(banter_loop())
+        asyncio.create_task(world_loop())
         cfgs = [uvicorn.Config(app, host=HOST, port=p, log_level="warning") for p in (PUBLIC_PORT, LOCAL_PORT)]
         await asyncio.gather(*(uvicorn.Server(c).serve() for c in cfgs))
     asyncio.run(serve_both())
