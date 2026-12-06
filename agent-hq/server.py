@@ -1486,7 +1486,7 @@ WORLD_DEFAULTS = {
     "ai_calls_per_day": 12,       # tetto di chiamate al modello locale per le idee (poi: scelta casuale, 0 costo)
     "builders": ["ollama", "kilo"],  # chi "esegue" nella storia; il calcolo vero e' sempre ollama locale o a caso
     "only_when_quiet": True,      # niente costruzioni mentre qualcuno lavora a un task
-    "watchers_only": True,        # costruiscono solo se qualcuno sta guardando la pagina
+    "watchers_only": False,       # False = costruiscono e chiacchierano anche a pagina chiusa (True = solo se qualcuno guarda)
     "max_island_level": 3,        # l'isola cresce da 10x10 fino a (10 + 2*livello)
     "max_items_per_season": 18,   # costruzioni per stagione
     "max_desk_decos": 3,          # abbellimenti per scrivania (oltre al tappeto)

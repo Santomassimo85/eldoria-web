@@ -28,7 +28,7 @@ State: `.hq_world.json` (island level, items, desk extras, log, daily AI counter
 | ai_calls_per_day | 12 | local-model idea calls per day (then random) |
 | builders | ["ollama","kilo"] | who "executes" in the story (cheap agents only) |
 | only_when_quiet | true | no building while someone works on a task |
-| watchers_only | true | only while the page is open somewhere |
+| watchers_only | false | true = build only while the page is open; false = they build and chat 24/7 on the server |
 | max_island_level | 3 | island growth cap (0–5) |
 | max_items_per_season | 18 | objects per season |
 | max_desk_decos | 3 | extras per desk (+ the rug) |
