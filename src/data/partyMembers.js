@@ -1,32 +1,20 @@
-// Membri dei gruppi di gioco con avatar + razza/classe (stessi dati di
-// Party.jsx), usati come RIFERIMENTO visivo e descrittivo per la generazione
-// delle immagini di scena (Scriptorium/SummaryAdmin e Cronaca DM). Razza e
-// classe servono al prompt per rispettare proporzioni e abbigliamento e non
-// scambiare tratti tra un personaggio e l'altro.
-export const PARTY_MEMBERS = {
-  AMEA: [
-    { name: "Garroth", race: "Mezz'Elfo", class: "Ranger",    image: "/assets/player/garroth2.png" },
-    { name: "Tanagar", race: "Mezz'Orco", class: "Guerriero", image: "/assets/player/Tanagar2.png" },
-    { name: "Caius",   race: "Elfo",      class: "Mago",      image: "/assets/player/caius2.jpeg" },
-  ],
-  LAC: [
-    { name: "Horn",   race: "Umano",    class: "Ranger", image: "/assets/player/Horn.jpg" },
-    { name: "Thoki",  race: "Gnomo",    class: "Mago",   image: "/assets/player/Thoki.jpg" },
-    { name: "Cleofe", race: "Halfling", class: "Ladro",  image: "/assets/player/Cleofe.jpg" },
-  ],
-  LEAF: [
-    { name: "Soran",  race: "Umano",      class: "Bardo",         image: "/assets/player/Soran.png" },
-    { name: "Zethir", race: "Shadar-Kai", class: "Paladino",      image: "/assets/player/Zethir.jpeg?v=2" },
-    { name: "Dago",   race: "Umano",      class: "Ladro",         image: "/assets/player/dago.jpeg" },
-    { name: "Karlberht", race: "Umano",   class: "Guerriero",     image: "/assets/player/Karlberht.jpg" },
-  ],
-  ENOX: [
-    { name: "Makenna",    race: "Changeling", class: "Ladro",    image: "/assets/player/Makenna.jpeg" },
-    { name: "Temistocle", race: "Halfling",   class: "Stregone", image: "/assets/player/Temistocle.jpeg" },
-    { name: "Lael",       race: "Alto Elfo",  class: "Mago",     image: "/assets/player/lael.jpg" },
-    { name: "Zareth",     race: "Umano", class: "Guerriero", image: "/assets/player/zareth.webp" },
-  ],
-  Unico: [],
-};
+// Shared campaign roster: Firebase Functions can read the same JSON as Vite and the API.
+import roster from "../../functions/partyRoster.json" with { type: "json" };
 
+export const PARTY_MEMBERS = { ...roster, Unico: [] };
+export const PARTY_IDS = Object.keys(roster);
+export const NO_PARTY = "Senza Gruppo";
 export const membersOf = (key) => PARTY_MEMBERS[key] || [];
+export const rosterLabel = (key) => membersOf(key).map(({ name }) => name).join(", ");
+const namesOf = (member) => [member.name, ...(member.aliases || [])];
+export const PARTY_ROSTER = Object.fromEntries(
+  PARTY_IDS.map((id) => [id, [...new Set(membersOf(id).flatMap(namesOf))]])
+);
+const normalize = (name) => String(name || "").normalize("NFD")
+  .replace(/\p{M}/gu, "").replace(/[’‘`']/g, "'").toLowerCase().trim().replace(/\s+/g, " ");
+export const matchesRosterMember = (member, name) =>
+  Boolean(name) && namesOf(member).some((n) => normalize(n) === normalize(name));
+
+export function getPartyByCharName(name) {
+  return PARTY_IDS.find((id) => membersOf(id).some((member) => matchesRosterMember(member, name))) || NO_PARTY;
+}

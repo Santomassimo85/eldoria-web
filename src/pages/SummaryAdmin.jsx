@@ -20,7 +20,7 @@ import {
   deleteObject,
 } from "firebase/storage";
 import HtmlToolbar from "../components/HtmlToolbar";
-import { membersOf } from "../data/partyMembers";
+import { membersOf, rosterLabel } from "../data/partyMembers";
 import { getImageTone } from "../data/imageTone";
 import ImageTonePicker from "../components/ImageTonePicker";
 
@@ -28,10 +28,10 @@ import ImageTonePicker from "../components/ImageTonePicker";
 const canEditSummaries = (user) => !!user && isAdminEmail(user.email);
 
 const PARTIES = [
-  { key: "AMEA",  label: "AMEA",  color: "#c0392b", roster: "Garroth, Tanagar, Caius" },
-  { key: "LAC",   label: "LAC",   color: "#2980b9", roster: "Horn, Thoki, Cleofe", closed: true }, // gruppo chiuso: resta per l'archivio, non per i riassunti nuovi
-  { key: "LEAF",  label: "LEAF",  color: "#27ae60", roster: "Soran, Zethir, Dago, Karlberht" },
-  { key: "ENOX",  label: "ENOX",  color: "#8e44ad", roster: "Makenna, Temistocle, Lael" },
+  { key: "AMEA",  label: "AMEA",  color: "#c0392b", roster: rosterLabel("AMEA") },
+  { key: "LAC",   label: "LAC",   color: "#2980b9", roster: rosterLabel("LAC"), closed: true }, // gruppo chiuso: resta per l'archivio, non per i riassunti nuovi
+  { key: "LEAF",  label: "LEAF",  color: "#27ae60", roster: rosterLabel("LEAF") },
+  { key: "ENOX",  label: "ENOX",  color: "#8e44ad", roster: rosterLabel("ENOX") },
   { key: "Unico", label: "Storia del Mondo", color: "var(--oro)", roster: "Cronache globali" },
 ];
 

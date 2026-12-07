@@ -1,3 +1,5 @@
+import { membersOf } from "./partyMembers.js";
+
 // Config dei tre party del generatore sessioni DM (strumento privato master).
 // Sorgente di verità per: selettore party, checkbox personaggi, seed Firestore.
 // I personaggi sono quelli REALI (allineati a partyMembers.js), con AMEA senza
@@ -9,7 +11,7 @@ export const PARTIES = [
     id: "AMEA",
     name: "Gruppo AMEA",
     world: "Eldoria",
-    characters: ["Garroth", "Tanagar", "Caius"],
+    characters: membersOf("AMEA").map((member) => member.name),
     closingChronicle: "Cronache di Obia", // citazione di chiusura sessione
     color: "#c0392b",
     active: true,
@@ -18,7 +20,7 @@ export const PARTIES = [
     id: "LEAF",
     name: "Gruppo LEAF",
     world: "Nyxaris Aetherna / Exanthia",
-    characters: ["Soran", "Zethir", "Dago", "Karlberht"],
+    characters: membersOf("LEAF").map((member) => member.name),
     closingChronicle: "Canti di Nyxaris",
     color: "#27ae60",
     active: false,
@@ -27,7 +29,7 @@ export const PARTIES = [
     id: "ENOX",
     name: "Gruppo ENOX",
     world: "Eldoria / Ezhkie",
-    characters: ["Makenna", "Temistocle", "Lael", "Zareth"],
+    characters: membersOf("ENOX").map((member) => member.name),
     closingChronicle: "Annali di Ezhkie",
     color: "#8e44ad",
     active: false,

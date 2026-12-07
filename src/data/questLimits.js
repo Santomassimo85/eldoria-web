@@ -4,21 +4,8 @@
 import { db } from "../firebase";
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 
-export const PARTY_ROSTER = {
-  "AMEA": ["Tanagar", "Garroth Tel´Arion", "Garroth", "Caius Maxis-Richtofen"],
-  "ENOX": ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
-  "LAC":  ["Horn", "Thinkle Muschioverde", "Cleofe"],
-  "LEAF": ["Soran", "Zethir Nightwhisper", "Zethir", "Dago", "Karlberht"],
-};
-
-export const NO_PARTY = "Senza Gruppo";
-
-export const getPartyByCharName = (name) => {
-  for (const [party, members] of Object.entries(PARTY_ROSTER)) {
-    if (members.includes(name)) return party;
-  }
-  return NO_PARTY;
-};
+import { getPartyByCharName, NO_PARTY } from "./partyMembers.js";
+export { PARTY_ROSTER, getPartyByCharName, NO_PARTY } from "./partyMembers.js";
 
 // ── Periodo = QUINDICINA (2026-10-07: prima era il mese) ──
 // Una missione per gruppo ogni quindicina fissa di calendario, a Roma:

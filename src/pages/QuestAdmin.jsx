@@ -24,12 +24,7 @@ import "./admin.css";
 import { getImageTone } from "../data/imageTone";
 import ImageTonePicker from "../components/ImageTonePicker";
 
-const PARTY_ROSTER = {
-  AMEA: ["Tanagar", "Garroth", "Caius Maxis-Richtofen"],
-  ENOX: ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
-  LAC: ["Horn", "Thinkle Muschioverde", "Cleofe"],
-  LEAF: ["Soran", "Zethir", "Dago", "Karlberht"],
-};
+import { getPartyByCharName } from "../data/partyMembers";
 
 const PARTY_COLORS = {
   AMEA: "#c0392b",
@@ -46,13 +41,6 @@ const DIFFICULTIES = [
 ];
 
 const diffMeta = (k) => DIFFICULTIES.find((d) => d.key === k) || DIFFICULTIES[1];
-
-const getPartyByCharName = (name) => {
-  for (const [party, members] of Object.entries(PARTY_ROSTER)) {
-    if (members.includes(name)) return party;
-  }
-  return "Senza Gruppo";
-};
 
 const initialForm = {
   title: "",

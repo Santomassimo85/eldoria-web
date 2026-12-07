@@ -1,3 +1,5 @@
+import { getPartyByCharName, membersOf, matchesRosterMember, rosterLabel, PARTY_IDS } from "../src/data/partyMembers.js";
+import { resolveCharacterId } from "../src/utils/multiCharAccounts.js";
 import { geminiCall, geminiKey as geminiKey_ } from "./_gemini.js";
 import { authenticatedUser, loadCampaignMemory, searchCampaignMemory, readCampaignSource } from "./_campaignMemory.js";
 // api/assistente.js
@@ -17,25 +19,6 @@ import { authenticatedUser, loadCampaignMemory, searchCampaignMemory, readCampai
 const PROJECT_ID = "eldoria-web";
 const FS_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 const MASTER_EMAIL = "santomassimo85@gmail.com";
-
-// ---- Party roster: unica fonte di verità (allineata a Bacheca.jsx) ----
-// L'appartenenza al gruppo si deriva dal NOME del personaggio (campo char.name).
-const PARTY_ROSTER = {
-  "AMEA": ["Tanagar", "Garroth Tel´Arion", "Caius Maxis-Richtofen"],
-  "ENOX": ["Temistocle Sottocolle Milo", "Dante", "Roynot", "Vyger", "Timoty Bevibotte", "Alaric Voltasorte"],
-  "LAC":  ["Horn", "Thinkle Muschioverde", "Cleofe"],
-  "LEAF": ["Makenna", "Taaras Stormrage", "Soran", "Zethir Nightwhisper"],
-  "ECO":  ["Aksel", "Dago", "Ismael Van Dyke"],
-};
-const PARTY_IDS = Object.keys(PARTY_ROSTER);
-
-function getPartyByCharName(name) {
-  if (!name) return "Senza Gruppo";
-  for (const [party, members] of Object.entries(PARTY_ROSTER)) {
-    if (members.includes(name)) return party;
-  }
-  return "Senza Gruppo";
-}
 
 // ---- Sistema Ratto (allineato a Mercato.jsx): punti → rango/livello ----
 const RATTO_LEVELS = [
@@ -264,16 +247,16 @@ async function executeTool(toolName, toolInput, ctx, apiKey) {
       if (!myParty || myParty === "Senza Gruppo") {
         return "Il tuo personaggio non risulta assegnato a nessun gruppo. Chiedi al Master.";
       }
-      const memberNames = PARTY_ROSTER[myParty] || [];
+      const roster = membersOf(myParty);
       const all = await readCollection("characters", apiKey, 60);
-      const members = all.filter(c => memberNames.includes(c.name));
+      const members = roster.map((member) => all.find((c) => matchesRosterMember(member, c.name))).filter(Boolean);
       const found = members.map(c => ({
         nome: c.name, classe: c.class, sottoclasse: c.subclass || null,
         livello: c.level, razza: c.race,
         pf: c.stats?.hp, pfMax: c.stats?.maxHp, ca: c.stats?.ac,
       }));
       // membri del roster senza scheda sincronizzata
-      const missing = memberNames.filter(n => !members.some(c => c.name === n));
+      const missing = roster.filter((member) => !members.some((c) => matchesRosterMember(member, c.name))).map((member) => member.name);
       return JSON.stringify({ gruppo: myParty, membri: found, schedeMancanti: missing });
     }
 
@@ -583,7 +566,7 @@ function buildSystemPrompt(ctx) {
       ` Statistiche: PF ${s.hp ?? "?"}/${s.maxHp ?? "?"}, CA ${s.ac ?? "?"}.` +
       ` Soldi: **${ctx.platinum} MP** (platino, valuta del mercato nero), monete della scheda: ${ctx.coins || "nessuna moneta"} (in tutto ${ctx.gold} mo), **${ctx.arenaCoins} monete Arena** (per scommettere nell'arena) e **${ctx.tcgCoins} monete TCG** (per il gioco di carte).` +
       ` Rango Ratto: **${ctx.rattoName}** (livello ${ctx.rattoLv}, ${ctx.rattoPoints} punti) — determina quali oggetti del mercato nero può vedere/comprare.` +
-      (PARTY_ROSTER[ctx.party] ? ` Compagni di gruppo: ${PARTY_ROSTER[ctx.party].join(", ")}.` : "");
+      (rosterLabel(ctx.party) ? ` Compagni di gruppo: ${rosterLabel(ctx.party)}.` : "");
   }
   return `Sei l'assistente di gioco per la campagna fantasy Eldoria (sistema D&D 5e).
 Sei un AGENTE: non ti limiti a chiacchierare, agisci. Per ogni richiesta consulti i dati reali con gli strumenti, ragioni e dai una risposta utile e concreta.
@@ -742,7 +725,7 @@ export default async function handler(req, res) {
 
   try {
     // Carica una volta chi è il giocatore e in che gruppo gioca.
-    const playerCtx = await loadPlayerContext(uid, apiKey);
+    const playerCtx = await loadPlayerContext(resolveCharacterId(uid, req.body?.uid), apiKey);
     let memoryPromise;
     const ctx = { uid, isMaster, token: identity.token, canReadAgentStats: [MASTER_EMAIL, "ripperti96@gmail.com"].includes(email), ...playerCtx,
       sources: new Map(), memory: () => memoryPromise ||= loadCampaignMemory((collection) => readCollection(collection, apiKey, 200, { all: true, token: identity.token })) };

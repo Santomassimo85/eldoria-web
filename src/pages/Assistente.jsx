@@ -19,19 +19,7 @@ import {
    richiedono il login: il backend non potrebbe scriverle).
    ============================================================ */
 
-// Roster party (allineato a Bacheca.jsx) per accettare missioni di gruppo.
-const PARTY_ROSTER = {
-  "AMEA": ["Tanagar", "Garroth Tel´Arion", "Caius Maxis-Richtofen"],
-  "ENOX": ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
-  "LAC":  ["Horn", "Thinkle Muschioverde", "Cleofe"],
-  "LEAF": ["Soran", "Zethir Nightwhisper", "Dago", "Karlberht"],
-};
-const getPartyByCharName = (name) => {
-  for (const [party, members] of Object.entries(PARTY_ROSTER)) {
-    if (members.includes(name)) return party;
-  }
-  return "Senza Gruppo";
-};
+import { PARTY_ROSTER, getPartyByCharName } from "../data/partyMembers";
 
 // Risolve un oggetto del mercato per id, con fallback per nome (l'id può essere
 // trascritto male dall'AI). Ritorna { id, data } o null.

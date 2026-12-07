@@ -12,22 +12,19 @@ const { loadHidden } = require("./worldBossAuto");
 const REMIND_BEFORE_MS = 8 * 60 * 60 * 1000;
 const TZ = "Europe/Rome";
 
-// Copia di src/data/partyMembers.js (nomi propri): tenerla allineata.
-const PARTY_FIRST_NAMES = {
-  AMEA: ["Garroth", "Tanagar", "Caius"],
-  LAC: ["Horn", "Thoki", "Cleofe"],
-  LEAF: ["Soran", "Zethir", "Dago", "Karlberht"],
-  ENOX: ["Makenna", "Temistocle", "Lael", "Palar"],
-};
+const roster = require("./partyRoster.json");
 
-const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const norm = (name) => String(name || "").normalize("NFD")
+  .replace(/\p{M}/gu, "").replace(/[’‘']/g, "'").toLowerCase().trim().replace(/\s+/g, " ");
 
-// Gruppo di una scheda: campo `party`, altrimenti il nome proprio (come partyOfChar del sito).
+// Only current roster members receive reminders, even if a former hero's
+// sheet still has its old party field.
 function partyOfChar(c) {
-  const p = String(c?.party || "").toUpperCase();
-  if (PARTY_FIRST_NAMES[p]) return p;
-  const first = norm(String(c?.name || "").split(/\s+/)[0]);
-  return Object.keys(PARTY_FIRST_NAMES).find((k) => PARTY_FIRST_NAMES[k].some((n) => norm(n) === first)) || null;
+  const name = norm(c?.name);
+  if (!name) return null;
+  return Object.keys(roster).find((party) => roster[party].some((member) =>
+    [member.name, ...(member.aliases || [])].some((alias) => norm(alias) === name)
+  )) || null;
 }
 
 // Minuti di scarto fra l'ora di Roma e UTC in quell'istante.

@@ -11,6 +11,9 @@ import CineToolbar from "../components/CineToolbar";
 import GlacierHero from "../components/glacier/GlacierHero";
 import { isHiddenName, isHiddenChar } from "../data/hiddenPlayers";
 
+import { membersOf } from "../data/partyMembers";
+import { ZARETH_CHAR_ID } from "../utils/multiCharAccounts";
+
 const HERO_IMAGE = "/assets/PhotoStory/GruppoMEAA/La_cessione_dell_anello.png";
 /* numeri in lettere per la tagline del varco (1–20). */
 const NUM_IT = ["Zero", "Una", "Due", "Tre", "Quattro", "Cinque", "Sei", "Sette", "Otto", "Nove", "Dieci", "Undici", "Dodici", "Tredici", "Quattordici", "Quindici", "Sedici", "Diciassette", "Diciotto", "Diciannove", "Venti"];
@@ -24,11 +27,7 @@ const PARTIES = [
     color: "#c0392b",
     divider: "/assets/PhotoStory/GruppoMEAA/SylvaBerserk.png",
     motto: "Il fuoco non chiede permesso",
-    members: [
-      { name: "Caius",   race: "Elfo",       class: "Mago",      image: "/assets/player/caius2.jpeg" },
-      { name: "Garroth", race: "Mezz'Elfo",  class: "Ranger",    image: "/assets/player/garroth2.png" },
-      { name: "Tanagar", race: "Mezz'Orco",  class: "Guerriero", image: "/assets/player/Tanagar2.png" },
-    ],
+    members: membersOf("AMEA").map((member) => ({ ...member, name: member.displayName || member.name })),
   },
   {
     id: "LAC",
@@ -37,11 +36,7 @@ const PARTIES = [
     color: "#2980b9",
     divider: "/assets/PhotoStory/GruppoMEAA/Krag-Dor.jpg",
     motto: "Le acque profonde non temono il vento",
-    members: [
-      { name: "Horn",    race: "Umano",    class: "Ranger", image: "/assets/player/Horn.jpg" },
-      { name: "Thoki",   race: "Gnomo",    class: "Mago",   image: "/assets/player/Thoki.jpg" },
-      { name: "Cleofe",  race: "Halfling", class: "Ladro",  image: "/assets/player/Cleofe.jpg" },
-    ],
+    members: membersOf("LAC").map((member) => ({ ...member, name: member.displayName || member.name })),
   },
   {
     id: "ENOX",
@@ -50,14 +45,7 @@ const PARTIES = [
     color: "#8e44ad",
     divider: "/assets/PhotoStory/GruppoMEAA/cultista.png",
     motto: "Nel buio si forgiano i nomi più luminosi",
-    members: [
-      // ex-membri usciti: Dante, Timoty Bevibotte, Daga, Alaric, Palar · storici nascosti: Roynot, Vyger
-      { name: "Makenna",                race: "Changeling",            class: "Ladro",    image: "/assets/player/Makenna.jpeg" },
-      { name: "Temistocle Sottocolle",  race: "Halfling piede lesto",  class: "Stregone", image: "/assets/player/Temistocle.jpeg" },
-      { name: "Lael",                   race: "Alto Elfo",             class: "Mago",     image: "/assets/player/lael.jpg" },
-      { name: "Kael & Mora",            race: "Hexblood",              class: "??",       image: "/assets/player/.png" },
-      { name: "Zareth",                 race: "Umano",                 class: "Guerriero", image: "/assets/player/zareth.webp" },
-    ],
+    members: membersOf("ENOX").map((member) => ({ ...member, name: member.displayName || member.name })),
   },
   {
     id: "LEAF",
@@ -66,14 +54,7 @@ const PARTIES = [
     color: "#27ae60",
     divider: "/assets/PhotoStory/GruppoLEAF/soranSong.png",
     motto: "Dove cade la foglia, nasce la rotta",
-    members: [
-      // { name: "Taaras Stormrage", race: "Mezz'Elfo",  class: "Chierico", image: "/assets/player/TaarasStormrage.png" },
-      { name: "Soran",            race: "Umano",      class: "Bardo",    image: "/assets/player/Soran.png" },
-      { name: "Zethir",           race: "Shadar-Kai", class: "Paladino", image: "/assets/player/Zethir.jpeg?v=2" },
-      { name: "Aksel",            race: "Umano",      class: "Arcane Sniper", image: "/assets/player/Aksel.png" },
-      { name: "Dago",             race: "Umano",      class: "Ladro",    image: "/assets/player/dago.jpeg" },
-      { name: "Karlberht",        race: "Umano",      class: "Guerriero", image: "/assets/player/Karlberht.jpg" },
-    ],
+    members: membersOf("LEAF").map((member) => ({ ...member, name: member.displayName || member.name })),
   },
 ];
 
@@ -319,7 +300,7 @@ export default function Party() {
     for (const c of chars) {
       if (!c.name) continue;
       const key = firstTok(c.name);
-      if (key && !m.has(key)) m.set(key, c);
+      if (key && (!m.has(key) || (key === "zareth" && c.id === ZARETH_CHAR_ID))) m.set(key, c);
     }
     return m;
   }, [chars]);

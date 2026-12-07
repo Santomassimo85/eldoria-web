@@ -1,0 +1,113 @@
+{
+  "AMEA": [
+    {
+      "name": "Garroth",
+      "race": "Mezz'Elfo",
+      "class": "Ranger",
+      "image": "/assets/player/garroth2.png",
+      "aliases": [
+        "Garroth Tel’Arion",
+        "Garroth Tel'Arion"
+      ]
+    },
+    {
+      "name": "Tanagar",
+      "race": "Mezz'Orco",
+      "class": "Guerriero",
+      "image": "/assets/player/Tanagar2.png"
+    },
+    {
+      "name": "Caius",
+      "race": "Elfo",
+      "class": "Mago",
+      "image": "/assets/player/caius2.jpeg",
+      "aliases": [
+        "Caius Maxis-Richtofen"
+      ]
+    }
+  ],
+  "LAC": [
+    {
+      "name": "Horn",
+      "race": "Umano",
+      "class": "Ranger",
+      "image": "/assets/player/Horn.jpg"
+    },
+    {
+      "name": "Thoki",
+      "race": "Gnomo",
+      "class": "Mago",
+      "image": "/assets/player/Thoki.jpg",
+      "aliases": [
+        "Thinkle Muschioverde",
+        "Tinkle Muschioverde"
+      ]
+    },
+    {
+      "name": "Cleofe",
+      "race": "Halfling",
+      "class": "Ladro",
+      "image": "/assets/player/Cleofe.jpg"
+    }
+  ],
+  "LEAF": [
+    {
+      "name": "Soran",
+      "race": "Umano",
+      "class": "Bardo",
+      "image": "/assets/player/Soran.png"
+    },
+    {
+      "name": "Zethir",
+      "race": "Shadar-Kai",
+      "class": "Paladino",
+      "image": "/assets/player/Zethir.jpeg?v=2",
+      "aliases": [
+        "Zethir Nightwhisper"
+      ]
+    },
+    {
+      "name": "Dago",
+      "race": "Umano",
+      "class": "Ladro",
+      "image": "/assets/player/dago.jpeg"
+    },
+    {
+      "name": "Karlberht",
+      "race": "Umano",
+      "class": "Guerriero",
+      "image": "/assets/player/Karlberht.jpg"
+    }
+  ],
+  "ENOX": [
+    {
+      "name": "Makenna",
+      "race": "Changeling",
+      "class": "Ladro",
+      "image": "/assets/player/Makenna.jpeg"
+    },
+    {
+      "name": "Temistocle",
+      "race": "Halfling piede lesto",
+      "class": "Stregone",
+      "image": "/assets/player/Temistocle.jpeg",
+      "displayName": "Temistocle Sottocolle",
+      "aliases": [
+        "Temistocle Sottocolle Milo",
+        "Temistocle Sottocolle"
+      ]
+    },
+    {
+      "name": "Lael",
+      "race": "Alto Elfo",
+      "class": "Mago",
+      "image": "/assets/player/lael.jpg"
+    },
+    {
+      "name": "Zareth",
+      "race": "Umano",
+      "class": "Guerriero",
+      "image": "/assets/player/zareth.webp"
+    }
+  ]
+}

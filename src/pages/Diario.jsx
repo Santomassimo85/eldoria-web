@@ -28,13 +28,7 @@ import "./Diario.css";
 const MASTER_EMAIL   = "santomassimo85@gmail.com";
 const COMASTER_EMAIL = "ripperti96@gmail.com";
 
-/* ── Roster: unica fonte di verità (allineato a Bacheca.jsx) ─────────────── */
-const PARTY_ROSTER = {
-  AMEA: ["Tanagar", "Garroth Tel´Arion", "Caius Maxis-Richtofen"],
-  LEAF: ["Soran", "Zethir Nightwhisper", "Dago", "Karlberht"],
-  ENOX: ["Makenna", "Temistocle Sottocolle Milo", "Lael"],
-  LAC:  ["Horn", "Thinkle Muschioverde", "Cleofe"],
-};
+import { getPartyByCharName } from "../data/partyMembers";
 
 const PARTY_META = {
   AMEA: { label: "Gruppo AMEA", world: "Eldoria",             color: "#c0392b", rune: "ᛗ" },
@@ -43,25 +37,6 @@ const PARTY_META = {
   LAC:  { label: "Gruppo LAC",  world: "Eldoria",             color: "#b8860b", rune: "ᛜ" },
 };
 const PARTY_ORDER = ["AMEA", "LEAF", "ENOX", "LAC"];
-
-/* Normalizza nomi (accenti/apostrofi) per un match tollerante. */
-const norm = (s) =>
-  (s || "").toLowerCase().normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[´'’`]/g, "")
-    .trim();
-const firstTok = (s) => norm(s).split(/\s+/)[0] || "";
-
-const getPartyByCharName = (name) => {
-  if (!name) return "Senza Gruppo";
-  for (const [party, members] of Object.entries(PARTY_ROSTER)) {
-    if (members.some((m) => norm(m) === norm(name))) return party;        // match pieno
-  }
-  for (const [party, members] of Object.entries(PARTY_ROSTER)) {
-    if (members.some((m) => firstTok(m) === firstTok(name))) return party; // primo nome
-  }
-  return "Senza Gruppo";
-};
 
 /* Data leggibile da un Timestamp Firestore. */
 const fmtDate = (ts) => {

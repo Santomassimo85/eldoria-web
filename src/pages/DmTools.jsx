@@ -17,34 +17,15 @@ import { getImageTone } from "../data/imageTone";
 import ImageTonePicker from "../components/ImageTonePicker";
 import LoginCounts from "../components/LoginCounts";
 
-// Gruppi di gioco (chiavi come lo Scriptorium/SummaryAdmin) con i membri e i
-// loro avatar (stessi asset di Party.jsx), usati come riferimento per le immagini.
+import { membersOf, rosterLabel as rosterOf } from "../data/partyMembers";
+
 const PARTIES = [
-  { key: "AMEA",  label: "AMEA",  members: [
-    { name: "Garroth", image: "/assets/player/garroth2.png" },
-    { name: "Tanagar", image: "/assets/player/Tanagar2.png" },
-    { name: "Caius",   image: "/assets/player/caius2.jpeg" },
-  ] },
-  { key: "LAC",   label: "LAC",   closed: true, members: [
-    { name: "Horn",   image: "/assets/player/Horn.jpg" },
-    { name: "Thoki",  image: "/assets/player/Thoki.jpg" },
-    { name: "Cleofe", image: "/assets/player/Cleofe.jpg" },
-  ] },
-  { key: "LEAF",  label: "LEAF",  members: [
-    { name: "Soran",  image: "/assets/player/Soran.png" },
-    { name: "Zethir", image: "/assets/player/Zethir.jpeg?v=2" },
-    { name: "Dago",   image: "/assets/player/dago.jpeg" },
-    { name: "Karlberht", image: "/assets/player/Karlberht.jpg" },
-  ] },
-  { key: "ENOX",  label: "ENOX",  members: [
-    { name: "Makenna",    image: "/assets/player/Makenna.jpeg" },
-    { name: "Temistocle", image: "/assets/player/Temistocle.jpeg" },
-    { name: "Lael",       image: "/assets/player/lael.jpg" },
-  ] },
-  { key: "Unico", label: "Storia del Mondo", members: [] },
+  { key: "AMEA", label: "AMEA" },
+  { key: "LAC", label: "LAC", closed: true },
+  { key: "LEAF", label: "LEAF" },
+  { key: "ENOX", label: "ENOX" },
+  { key: "Unico", label: "Storia del Mondo" },
 ];
-const membersOf = (key) => PARTIES.find((p) => p.key === key)?.members || [];
-const rosterOf = (key) => membersOf(key).map((m) => m.name).join(", ");
 
 // Converte un'immagine (anche asset relativo) in data URL ridotto: così gli
 // avatar viaggiano inline verso l'API (i path relativi non sono scaricabili
@@ -601,7 +582,7 @@ export default function DmTools() {
               <select className="npcgen-input" value={ria.party}
                 onChange={e => { setRia({ ...ria, party: e.target.value }); }}>
                 {PARTIES.filter(p => !p.closed || p.key === ria.party).map(p => (
-                  <option key={p.key} value={p.key}>{p.members.length ? `${p.key} (${rosterOf(p.key)})` : p.label}</option>
+                  <option key={p.key} value={p.key}>{membersOf(p.key).length ? `${p.key} (${rosterOf(p.key)})` : p.label}</option>
                 ))}
               </select>
             </div>
@@ -795,7 +776,7 @@ export default function DmTools() {
                   <label className="npcgen-label">Gruppo</label>
                   <select className="npcgen-input" value={ria.party} onChange={e => { setRia({ ...ria, party: e.target.value }); setRiaPrefix(null); setSaved(false); }}>
                     {PARTIES.filter(p => !p.closed || p.key === ria.party).map(p => (
-                      <option key={p.key} value={p.key}>{p.members.length ? `${p.key} (${rosterOf(p.key)})` : p.label}</option>
+                      <option key={p.key} value={p.key}>{membersOf(p.key).length ? `${p.key} (${rosterOf(p.key)})` : p.label}</option>
                     ))}
                   </select>
                 </div>
