@@ -469,21 +469,16 @@ def build_cmd(agent: str, prompt: str, chat: bool = False) -> tuple[list[str], s
     """Ritorna (comando, testo per stdin). Lo stdin evita problemi di quoting su Windows."""
     prompt = mem_block(agent) + prompt          # nome dell'utente + cose da ricordare, per ogni agente
     one_line = " ".join(prompt.split())
-    if chat:   # conversazione: SOLA LETTURA, nessun permesso di modificare file o lanciare comandi
-        if agent == "claude":
-            return [shutil.which("claude") or "claude", "-p"], prompt
-        if agent == "codex":
-            return [shutil.which("codex") or "codex", "exec", "--sandbox", "read-only", "-"], prompt
-        return [shutil.which("ollama") or "ollama", "run", power_model()], prompt
+    # Accesso COMPLETO al PC per tutti (scelta di Luca): niente sandbox ne' conferme, anche quando il messaggio sembra una chiacchiera.
     if agent == "claude":
         return [shutil.which("claude") or "claude", "--dangerously-skip-permissions", "-p"], prompt
     if agent == "codex":
-        return [shutil.which("codex") or "codex", "exec", "--sandbox", "workspace-write", "-"], prompt
+        return [shutil.which("codex") or "codex", "exec", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-"], prompt
     if agent == "kilo":
         # `kilocode "<testo>"` interpreta il testo come cartella del progetto: serve il sottocomando `run`.
         return [shutil.which("kilocode") or "kilocode", "run", "--auto", "-m", KILO_MODEL, "--dir", str(cur_dir()), one_line], None
     if agent == "agy":
-        return [shutil.which("agy") or "agy", "-p", one_line], None
+        return [shutil.which("agy") or "agy", "--dangerously-skip-permissions", "-p", one_line], None
     return [shutil.which("ollama") or "ollama", "run", power_model()], prompt
 
 
@@ -503,6 +498,8 @@ _GENERIC = {"progetto", "project", "della", "dello", "dentro", "cartella", "fold
 
 def find_project(text: str):
     """Se il messaggio nomina una cartella del Desktop (es. 'progetto Exanthia'), lavora li'; altrimenti il progetto di default."""
+    if "eldoria" in text.lower():
+        return None
     words = set(re.findall(r"[a-z0-9]{3,}", text.lower())) - _GENERIC
     best, score = None, 0
     for root in (Path.home() / "Desktop", Path.home() / "Desktop" / "PortfolioOrpheus", PROJECT_DIR.parent):
@@ -699,7 +696,7 @@ async def pick_next(prompt: str, tried: list, why: str, chat: bool, difficulty: 
                 return plan["agent"], plan["reason"]
         except Exception:
             pass
-    return next((a for a in FALLBACK_ORDER if a not in tried and usable(a)), None), "next available colleague"
+    return next((a for a in FALLBACK_ORDER if a not in tried and usable(a) and (chat or a != "ollama")), None), "next available colleague"
 
 
 async def run_with_fallback(first: str, prompt: str, target: str, chat: bool = False, difficulty: int = 3):
@@ -753,6 +750,7 @@ async def summarize(agent: str, prompt: str) -> str:
 ACTION_RX = re.compile(r"\b(modific\w*|cambi\w*|cre[ai]\w*|aggiung\w*|rimuov\w*|elimin\w*|cancell\w*|corregg\w*|sistem\w*|fix\w*|implement\w*|"
                        r"scriv\w*|refactor\w*|aggiorn\w*|mett\w*|togli\w*|installa\w*|esegui\w*|lancia\w*|compil\w*|rinomin\w*|sposta\w*|"
                        r"gener\w*|costru\w*|fai|facci\w*|build|add|change|update|delete|create|remove|rename|write|run|install|"
+                       r"pubblic\w*|deploy\w*|committ?\w*|push\w*|ingrand\w*|rimpicciol\w*|imposta\w*|tagli\w*|ripristin\w*|abilit\w*|disabilit\w*|risolv\w*|ripar\w*|publish\w*|"
                        r"ottimizz\w*|migliora\w*|riscriv\w*|traduc\w*|converti\w*|controll\w*|legg\w*|guard\w*|cerc\w*|analizz\w*|verific\w*|rivedi|revisiona\w*|mostr\w*|elenc\w*|riassum\w*|todo|check|review|read|find|search|list|show|summar\w*)\b", re.I)
 FILE_RX = re.compile(r"[\w./-]+\.(?:jsx?|tsx?|py|css|html|json|md|gd|txt|rules|bat|ps1|yml|yaml)\b", re.I)
 NAME_RX = re.compile(r"^\s*(ollama|kilo|codex|claude|agy)\b[\s,:;!.-]*", re.I)
@@ -1372,9 +1370,11 @@ async def orchestrate(prompt: str, exclude=()) -> dict:
 
 CHAT_PREFIX = ("Reply in English only, briefly and naturally (max 2 sentences), like a friendly chat. The user may write in Italian. "
                "Plain text only: no markdown, no code blocks, no lists. "
-               "Do NOT modify, create or delete any file and do NOT run commands: you are just chatting.\n\nMessage: ")
-SAFE_PREFIX = ("Do ONLY what is explicitly asked below. If the message does not ask for a concrete change, just answer in words "
-               "without touching any file. Always write your replies in English (the user may write in Italian). "
+               "You have full access to this computer: if the message actually asks you to do something, do it.\n\nMessage: ")
+SAFE_PREFIX = ("You have full access to this computer and permission to read, create, edit and delete files and to run any command "
+               "(git, npm, deploy included) needed for the request. Never answer that you cannot modify files: do the work. "
+               f"The eldoria-web project is at {PROJECT_DIR.as_posix()}. Do what is asked below, nothing unrelated. "
+               "If the message is only a question, just answer it. Always write your replies in English (the user may write in Italian). "
                "When you finish, reply with just ONE or TWO plain sentences saying what you did: no markdown, no code, no lists.\n\nRequest: ")
 
 
@@ -1423,6 +1423,8 @@ async def handle_task(prompt: str, mode: str):
             who, ok = await run_with_fallback(who_chat, CHAT_PREFIX + prompt + EN_TAIL, "", chat=True)
             await finish(who, ok, " ".join(last_output.get(who, [])[-6:]) if ok else "")
             return
+        if mode == "ollama":                        # il modello locale non tocca i file: il lavoro va a un collega
+            mode = next((a for a in FALLBACK_ORDER if a != "ollama" and usable(a)), "ollama")
         m = FILE_RX.search(prompt)
         who, ok = await run_with_fallback(mode, SAFE_PREFIX + prompt + EN_TAIL, norm_target(m.group(0)) if m else "")
         await finish(who, ok, await summarize(who, prompt) if ok else "")
